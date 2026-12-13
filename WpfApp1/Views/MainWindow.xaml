@@ -13,6 +13,51 @@
 
     <Window.Resources>
         <views:TemperatureStatusBrushConverter x:Key="TemperatureStatusBrushConverter"/>
+        <services:WindowsReliabilityLabelConverter x:Key="WindowsReliabilityLabelConverter"/>
+        <DataTemplate DataType="{x:Type services:WindowsStorageReliabilityReport}">
+            <Border Background="#141516" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="10">
+                <StackPanel>
+                    <TextBlock Text="{services:Loc ReliabilityTitle}" Style="{StaticResource SectionLabelTextStyle}"/>
+                    <TextBlock TextWrapping="Wrap" Margin="0,4,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource MetricTextStyle}">
+                                <Setter Property="Text" Value="{services:Loc ReliabilityPartial}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Metrics.Count}" Value="0">
+                                        <Setter Property="Text" Value="{services:Loc ReliabilityNone}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <ItemsControl ItemsSource="{Binding Metrics}" Margin="0,5,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,2,12,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="5*"/>
+                                        <ColumnDefinition Width="3*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource MetricTextStyle}" TextWrapping="Wrap" Margin="0,0,6,0">
+                                        <TextBlock.Text>
+                                            <MultiBinding Mode="OneWay" Converter="{StaticResource WindowsReliabilityLabelConverter}">
+                                                <Binding/>
+                                                <Binding Path="Culture" Source="{x:Static services:LocalizationService.Instance}"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"
+                                               Style="{StaticResource MetricTextStyle}" Foreground="{StaticResource TelemetryBrush}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
         <DataTemplate DataType="{x:Type services:SmartctlDriveReport}">
             <Border Background="#141516" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="10" Margin="0,12,0,0">
                 <StackPanel>
@@ -41,7 +86,21 @@
                         <TextBlock Grid.Row="2" Text="{services:Loc ColumnProtocol}" Style="{StaticResource MetricTextStyle}"/>
                         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Protocol}" Style="{StaticResource MetricTextStyle}" Foreground="{StaticResource TelemetryBrush}"/>
                         <TextBlock Grid.Row="2" Grid.Column="2" Text="{services:Loc ColumnSmartStatus}" Style="{StaticResource MetricTextStyle}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding SmartPassed}" Style="{StaticResource MetricTextStyle}" Foreground="{StaticResource TelemetryBrush}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="3" Foreground="{StaticResource TelemetryBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MetricTextStyle}">
+                                    <Setter Property="Text" Value="{services:Loc StorageUnavailable}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SmartPassed}" Value="True">
+                                            <Setter Property="Text" Value="{services:Loc StorageSmartPassed}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding SmartPassed}" Value="False">
+                                            <Setter Property="Text" Value="{services:Loc StorageSmartFailed}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Grid>
 
                     <StackPanel x:Name="NvmeHealthPanel">
@@ -106,6 +165,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="42"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="76"/>
                                 <ColumnDefinition Width="52"/>
                                 <ColumnDefinition Width="52"/>
                                 <ColumnDefinition Width="62"/>
@@ -113,10 +173,11 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{services:Loc ColumnId}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
                             <TextBlock Grid.Column="1" Text="{services:Loc ColumnAttribute}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
-                            <TextBlock Grid.Column="2" Text="{services:Loc ColumnValue}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
-                            <TextBlock Grid.Column="3" Text="{services:Loc ColumnWorst}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
-                            <TextBlock Grid.Column="4" Text="{services:Loc ColumnThresh}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
-                            <TextBlock Grid.Column="5" Text="{services:Loc ColumnRaw}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
+                            <TextBlock Grid.Column="2" Text="{services:Loc ColumnAttributeType}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
+                            <TextBlock Grid.Column="3" Text="{services:Loc ColumnValue}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
+                            <TextBlock Grid.Column="4" Text="{services:Loc ColumnWorst}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
+                            <TextBlock Grid.Column="5" Text="{services:Loc ColumnThresh}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
+                            <TextBlock Grid.Column="6" Text="{services:Loc ColumnRaw}" Style="{StaticResource MetricTextStyle}" Margin="5,3"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding AtaAttributes}">
                             <ItemsControl.ItemTemplate>
@@ -125,17 +186,20 @@
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="42"/>
                                             <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="76"/>
                                             <ColumnDefinition Width="52"/>
                                             <ColumnDefinition Width="52"/>
                                             <ColumnDefinition Width="62"/>
                                             <ColumnDefinition Width="120"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Id}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Value}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
-                                        <TextBlock Grid.Column="3" Text="{Binding Worst}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding Threshold}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
-                                        <TextBlock Grid.Column="5" Text="{Binding RawValue}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Name}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding AttributeType}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding Value}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding Worst}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
+                                        <TextBlock Grid.Column="5" Text="{Binding Threshold}" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
+                                        <TextBlock Grid.Column="6" Text="{Binding RawValue}" TextWrapping="Wrap" Style="{StaticResource MetricTextStyle}" Margin="5,2"/>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -257,6 +321,7 @@
                 <MenuItem Header="{services:Loc MenuDebug}">
                     <MenuItem Header="{services:Loc CommandLogWmiQueries}" IsCheckable="True" IsChecked="{Binding LogWmiQueries, Mode=TwoWay}"/>
                     <MenuItem Header="{services:Loc CommandLogIntelGpuDiagnostics}" Click="LogIntelGpuDiagnosticsMenuItem_Click"/>
+                    <MenuItem Header="{services:Loc CommandLogWindowsGpuTelemetry}" Click="LogWindowsGpuTelemetryMenuItem_Click"/>
                 </MenuItem>
             </MenuItem>
 
@@ -265,7 +330,7 @@
                 <MenuItem x:Name="SpanishMenuItem" Header="{services:Loc LanguageSpanish}" IsCheckable="True" Click="SpanishMenuItem_Click"/>
             </MenuItem>
 
-            <MenuItem Header="{services:Loc MenuHelp}">
+            <MenuItem Header="{services:Loc MenuHelp}" Click="MenuItem_Click">
                 <MenuItem Header="{services:Loc HelpDocumentation}"
               Click="DocumentationMenuItem_Click"/>
 
@@ -291,7 +356,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{services:Loc BrandSubtitle}" FontFamily="{StaticResource DisplayFont}" FontSize="10" Foreground="{StaticResource MutedTextBrush}" Height="14" Margin="0,30,0,0"/>
+                    <TextBlock Text="HARDWARE TELEMETRY &amp; INFO  //  LIVE SENSOR STATUS // TESTING LAB" FontFamily="{StaticResource DisplayFont}" FontSize="10" Foreground="{StaticResource MutedTextBrush}" Height="14" Margin="0,30,0,0"/>
                 </StackPanel>
                 <Image Source="/Themes/overseerlogo.png" Height="48" Width="217" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,-9,0,0"/>
                 <Border x:Name="TestActivityIndicator" Grid.Column="1" Background="#241416" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Padding="8,4" Margin="0,0,12,0" VerticalAlignment="Center">
@@ -644,6 +709,18 @@
                                                             <ContentControl Grid.Row="6" Grid.ColumnSpan="2" Content="{Binding SmartctlData}"/>
                                                         </Grid>
                                                         <ContentControl Content="{Binding SmartctlData}" Margin="12"/>
+                                                        <ContentControl Content="{Binding WindowsReliabilityData}">
+                                                            <ContentControl.Style>
+                                                                <Style TargetType="ContentControl">
+                                                                    <Setter Property="Margin" Value="12,0,12,12"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding WindowsReliabilityData}" Value="{x:Null}">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </ContentControl.Style>
+                                                        </ContentControl>
                                                     </StackPanel>
                                                 </ScrollViewer>
                                             </Border>

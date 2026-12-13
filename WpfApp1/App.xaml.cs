@@ -80,8 +80,15 @@ namespace Overseer
             e.SetObserved();
         }
 
+        protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+        {
+            base.OnSessionEnding(e);
+            if (!e.Cancel && MainWindow is Overseer.MainWindow window) window.StopStorageForSessionEnd();
+        }
+
         protected override void OnExit(ExitEventArgs e)
         {
+            if (MainWindow is Overseer.MainWindow window) window.StopStorageForSessionEnd();
             AppLog.Write("Overseer is shutting down.");
             HardwareEngine?.Dispose();
             base.OnExit(e);

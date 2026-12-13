@@ -31,6 +31,7 @@ namespace Overseer
         private readonly SidebarSettingsService _sidebarSettingsService = SidebarSettingsService.Instance;
         private SidebarWindow? _sidebarWindow;
         private bool _exitRequested;
+        private bool _stopAndExitInProgress;
 
         public MainWindow()
         {
@@ -62,7 +63,10 @@ namespace Overseer
             if (!_exitRequested && _viewModel.TestLab.IsTestRunning)
             {
                 e.Cancel = true;
-                if (MessageBox.Show(L("TestLabExitWarning"), L("TestLabStressWarningTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                if (_stopAndExitInProgress) return;
+                bool storage = _viewModel.TestLab.IsStorageBenchmarkRunning;
+                if (MessageBox.Show(L(storage ? "TestLabStorageExitWarning" : "TestLabExitWarning"),
+                    L(storage ? "TestLabStorageBenchmark" : "TestLabStressWarningTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
                 {
                     _ = StopTestAndExitAsync();
                 }
@@ -294,11 +298,18 @@ namespace Overseer
 
         private async Task StopTestAndExitAsync()
         {
-            await _viewModel.TestLab.StopAsync();
-            _exitRequested = true;
-            if (_trayIcon is not null) _trayIcon.Visible = false;
-            Close();
+            _stopAndExitInProgress = true;
+            try
+            {
+                await _viewModel.TestLab.StopAsync();
+                _exitRequested = true;
+                if (_trayIcon is not null) _trayIcon.Visible = false;
+                Close();
+            }
+            finally { _stopAndExitInProgress = false; }
         }
+
+        internal void StopStorageForSessionEnd() => _viewModel.TestLab.StopForWindowsSessionEnd();
 
         private async void StopCpuTestButton_Click(object sender, RoutedEventArgs e)
         {
@@ -315,11 +326,7 @@ namespace Overseer
 
         private void AboutMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show(
-                L("AboutMessage"),
-                L("AboutTitle"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            new AboutWindow { Owner = this }.ShowDialog();
         }
 
 
@@ -534,6 +541,14 @@ namespace Overseer
 
         private static void AppendSmartctlDetails(StringBuilder builder, MainViewModel.StorageDriveViewModel drive)
         {
+            if (drive.WindowsReliabilityData is { } fallback)
+            {
+                builder.AppendLine($"  [{L("ReliabilityTitle")}]");
+                builder.AppendLine($"  {L(fallback.Metrics.Count == 0 ? "ReliabilityNone" : "ReliabilityPartial")}");
+                foreach (WindowsReliabilityMetric metric in fallback.Metrics)
+                    builder.AppendLine($"    {metric.Label}: {metric.Value}");
+            }
+
             SmartctlDriveReport? report = drive.SmartctlData;
             if (report == null)
             {
@@ -561,7 +576,7 @@ namespace Overseer
                 builder.AppendLine("  [SATA SMART Attributes]");
                 foreach (SmartctlAtaAttribute attribute in report.AtaAttributes)
                 {
-                    builder.AppendLine($"    {attribute.Id} | {attribute.Name} | Value: {attribute.Value} | Worst: {attribute.Worst} | Threshold: {attribute.Threshold} | Raw: {attribute.RawValue}");
+                    builder.AppendLine($"    {attribute.Id} | {attribute.Name} | Type: {attribute.AttributeType} | Value: {attribute.Value} | Worst: {attribute.Worst} | Threshold: {attribute.Threshold} | Raw: {attribute.RawValue}");
                 }
             }
         }
@@ -779,11 +794,29 @@ namespace Overseer
             AddCsvRow(builder, "TestLab CPU Benchmark", "Multi Thread Ratio", testLab.Ratio);
             AddCsvRow(builder, "TestLab CPU Benchmark", "Last Result", testLab.LastBenchmarkSummary);
             AddCsvRow(builder, "TestLab CPU Stress Test", "Last Result", testLab.LastStressSummary);
+            if (testLab.Storage.HasResult)
+            {
+                string section = L("TestLabStorageBenchmark");
+                foreach (var row in testLab.Storage.Summary)
+                    AddCsvRow(builder, section, row.Label, row.Value);
+                foreach (var row in testLab.Storage.Scores)
+                {
+                    AddCsvRow(builder, section, $"{row.Name} {L("StorageReadSpeed")}", row.Read);
+                    AddCsvRow(builder, section, $"{row.Name} {L("StorageWriteSpeed")}", row.Write);
+                }
+            }
             return builder.ToString();
         }
 
         private static void AddSmartctlCsvRows(StringBuilder builder, string section, MainViewModel.StorageDriveViewModel drive)
         {
+            if (drive.WindowsReliabilityData is { } fallback)
+            {
+                AddCsvRow(builder, section, L("ReliabilityTitle"), L(fallback.Metrics.Count == 0 ? "ReliabilityNone" : "ReliabilityPartial"));
+                foreach (WindowsReliabilityMetric metric in fallback.Metrics)
+                    AddCsvRow(builder, section, $"Windows: {metric.Label}", metric.Value);
+            }
+
             SmartctlDriveReport? report = drive.SmartctlData;
             if (report == null)
             {
@@ -809,7 +842,7 @@ namespace Overseer
             {
                 foreach (SmartctlAtaAttribute attribute in report.AtaAttributes)
                 {
-                    AddCsvRow(builder, section, $"SATA {attribute.Id} {attribute.Name}", $"Value={attribute.Value}; Worst={attribute.Worst}; Threshold={attribute.Threshold}; Raw={attribute.RawValue}");
+                    AddCsvRow(builder, section, $"SATA {attribute.Id} {attribute.Name}", $"Type={attribute.AttributeType}; Value={attribute.Value}; Worst={attribute.Worst}; Threshold={attribute.Threshold}; Raw={attribute.RawValue}");
                 }
             }
         }
@@ -842,6 +875,23 @@ namespace Overseer
         {
             _viewModel.LogIntelGpuDiagnostics();
             AppLog.Open();
+        }
+
+        private async void LogWindowsGpuTelemetryMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem menuItem)
+            {
+                menuItem.IsEnabled = false;
+                try
+                {
+                    await _viewModel.LogWindowsGpuTelemetryDiagnosticsAsync();
+                    AppLog.Open();
+                }
+                finally
+                {
+                    menuItem.IsEnabled = true;
+                }
+            }
         }
 
         private void AlertSoundMenuItem_Click(object sender, RoutedEventArgs e)
@@ -961,5 +1011,9 @@ namespace Overseer
             });
         }
 
+        private void MenuItem_Click(object sender, RoutedEventArgs e)
+        {
+
+        }
     }
 }

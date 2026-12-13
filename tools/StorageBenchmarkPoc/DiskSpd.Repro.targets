@@ -1,0 +1,12 @@
+<Project>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <!-- Keep assertions enabled but omit absolute source paths from the executable. -->
+      <UseFullPaths>false</UseFullPaths>
+      <AdditionalOptions>/d1trimfile:"$(DiskSpdSourceRoot)" %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>

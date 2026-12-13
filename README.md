@@ -6,7 +6,7 @@ Overseer is an extremely straightforward Windows desktop hardware monitoring app
 
 ## Why use OverseerHM?
 
-Because you get fast and simple, super lightweight, no-nonsense HWMonitor, Crystaldiskinfo, and CPU-Z capabilities in one app w/ three tabs.
+Overseer brings live monitoring, disk health, system information, and TestLab together in one app.
 
 ## Temps Monitoring
 ![Overseer Banner](Images/TempsTab.png)
@@ -23,6 +23,10 @@ Because you get fast and simple, super lightweight, no-nonsense HWMonitor, Cryst
 -Simple System info view including CPU name, MoBo name, GPU name, BIOS version, Ram capacity+set speed, OS version.
 
 ## More on Overseer
+
+**TestLab** includes a scored CPU benchmark, a sustained CPU stress test, and a
+file-based storage benchmark for supported NTFS/ReFS volumes. See the
+[TestLab guide](WpfApp1/docs/USER-GUIDE.md#testlab) for the tests and safety notes.
 
 Overseer is focused on delivering real-time system information through a clean, immersive modern interface.
 

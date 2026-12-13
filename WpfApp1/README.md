@@ -8,6 +8,7 @@ Overseer is a Windows hardware-monitoring application built with WPF and .NET 8.
 - Temperature availability and Normal, High, and Critical status handling for CPU, GPU, and storage.
 - Disk Health with expandable SMART data for ATA and NVMe devices, backed by `smartctl` JSON when available.
 - System Info for CPU, RAM, graphics, audio, battery, displays, active network adapter details, and GPU driver version.
+- TestLab with CPU Benchmark, CPU Stress Test, and sequential/random storage benchmarks powered by a verified source build of Microsoft DiskSpd.
 - A compact Sidebar Mode with FPS, CPU, GPU, RAM, drive, and network modules.
 - Sidebar docking on the top, bottom, left, or right edge of any connected monitor; module visibility, transparency, click-through, selected drive, and position persist between launches.
 - Optional PresentMon-based FPS monitoring. It runs only while the FPS sidebar module is visible.
@@ -28,6 +29,8 @@ See [docs/USER-GUIDE.md](docs/USER-GUIDE.md) for feature details and [docs/TROUB
 Overseer combines several providers rather than treating a missing sensor as a failure:
 
 - **LibreHardwareMonitorLib** supplies real-time telemetry where hardware and drivers expose it.
+- **Windows PDH GPU Engine counters** supply LUID-correlated busiest-engine GPU usage, with LibreHardwareMonitor D3D sensors as fallback.
+- **D3DKMT** supplies a validated GPU-temperature fallback and adapter identity/location data where the display driver exposes meaningful values.
 - **Windows APIs and WMI** supply static system, display, battery, adapter, and driver data.
 - **Smartmontools / smartctl** is invoked as a separate executable for detailed SMART reports. LibreHardwareMonitor drive summaries remain available as a fallback.
 - **PresentMon** is invoked as a separate executable for optional FPS monitoring.
@@ -51,7 +54,8 @@ dotnet build "Overseer.slnx"
 
 ## Publish
 
-Publish the x64 framework-dependent build from the project directory:
+Publish the self-contained x64 package from the project directory after staging
+the verified helper and its runtime as described in [installer/README.md](installer/README.md):
 
 ```powershell
 dotnet publish Overseer.csproj -p:PublishProfile=win-x64
@@ -63,7 +67,9 @@ Output:
 bin\Release\net8.0-windows\win-x64\publish
 ```
 
-The published folder includes the PawnIO helper, bundled Smartmontools files, PresentMon, third-party notices, and localized resources. Keep the publish folder intact; the external helper executables are loaded from it at runtime.
+The published folder includes PawnIO, Smartmontools, PresentMon, the verified
+DiskSpd helper and its app-local runtime, notices, and localized resources.
+Keep the publish folder intact. Overseer resolves helpers relative to the app.
 
 ## Release Smoke Test
 

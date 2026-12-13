@@ -15,13 +15,43 @@ Temperature states are shared by the monitoring and presentation layers:
 
 ### Disk Health
 
-Each drive begins as a compact summary. Use its expand button for detailed health data. When `smartctl` is available and the drive supports it, Overseer presents identity metadata and ATA or NVMe SMART attributes in a compact table. Unsupported drives, USB bridges, denied access, and unavailable smartctl data keep the basic drive summary rather than reporting a false failure.
+Each drive begins as a compact summary. Use its expand button for detailed health data. When `smartctl` is available and the drive supports it, Overseer presents identity metadata and ATA or NVMe SMART attributes in a compact table. The ATA table identifies each attribute as `Old_age` or `Pre-fail` when reported. These labels describe the attribute type, not whether it has failed.
+
+If the detailed SMART table is unavailable, Overseer shows the Windows reliability counters the drive and its connection expose, such as power-on hours, cycles, and read or write errors. Missing counters are omitted. These are partial data, not a SMART health assessment; some USB enclosures expose neither source.
 
 ### System Info
 
 System Info combines static Windows data with hardware metadata. It includes CPU, installed memory, GPU, motherboard, BIOS, operating system, battery, graphics/display, audio, and active network details.
 
 Network addresses are masked by default. Hover over an IPv4 address, IPv6 address, or MAC address to reveal a selectable value that can be copied. Use **Tools > Refresh System Information** after connecting or removing displays, adapters, or other hardware.
+
+### TestLab
+
+- **CPU > Benchmark** measures single- and multi-thread throughput and reports
+  Overseer CPU Benchmark 1.0 scores. Compare results from the same score
+  version and a Release build, with similar power settings and background load.
+- **CPU > Stress Test** applies sustained CPU load without scoring it. Watch
+  temperatures and stop when needed. Automatic thermal stopping requires an
+  available CPU temperature sensor.
+- **Storage > Storage Benchmark** measures sequential 1 MiB (Q8T1 and Q1T1)
+  and random 4 KiB (Q32T1 and Q1T1) throughput in decimal MB/s. Quick uses
+  512 MiB and one run by default. Standard uses 1 GiB and three runs. The
+  size, run count, and Read/Write/Both mode are configurable.
+
+Only one TestLab operation can run at a time. The header's **Stop Test**
+remains available when navigating. Results can be copied or exported.
+
+For storage, explicitly select a writable local NTFS or ReFS drive letter.
+Overseer creates and removes its own temporary file on that volume and
+requires the selected file size plus 256 MiB free. Even Read mode first
+writes and flushes the test file. Timed writes repeatedly use that file,
+so total bytes written can exceed its size. Save work and keep external
+drives connected until the run or cancellation finishes.
+
+Compare storage results with the same profile, settings, and connection.
+An external drive's result includes its cable, enclosure, and host port.
+These results are not directly interchangeable with CrystalDiskMark and
+do not establish drive health. SMART data may be unavailable over USB.
 
 ## Menus and Shortcuts
 

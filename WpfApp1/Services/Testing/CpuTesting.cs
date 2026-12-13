@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace Overseer.Services.Testing;
 
-public enum CpuTestKind { None, Benchmark, Stress }
+public enum TestLabOperation { None, Benchmark, Stress, StorageBenchmark }
 public enum CpuBenchmarkState { Idle, Preparing, WarmingUpSingle, RunningSingle, WarmingUpMulti, RunningMulti, Completed, Cancelled, Error }
 public enum CpuStressState { Idle, Preparing, Running, Stopping, Completed, StoppedByUser, StoppedThermal, Error }
 public enum CpuTestStopReason { Completed, UserStopped, CriticalTemperature, Cancelled, Error }
@@ -46,32 +46,37 @@ public sealed class TestCoordinator : IDisposable
     private readonly object _gate = new();
     private CancellationTokenSource? _cancellation;
     private Task? _activeTask;
-    private CpuTestKind _activeKind;
+    private TestLabOperation _activeKind;
     private bool _disposed;
-    public CpuTestKind ActiveKind { get { lock (_gate) return _activeKind; } }
-    public bool IsRunning => ActiveKind != CpuTestKind.None;
+    public TestLabOperation ActiveKind { get { lock (_gate) return _activeKind; } }
+    public bool IsRunning => ActiveKind != TestLabOperation.None;
 
     public Task<CpuBenchmarkResult> StartBenchmarkAsync(int workers, Action<CpuBenchmarkState>? stateChanged) =>
-        StartAsync(CpuTestKind.Benchmark, token => CpuBenchmarkService.RunAsync(workers, stateChanged, token));
+        StartAsync(TestLabOperation.Benchmark, token => CpuBenchmarkService.RunAsync(workers, stateChanged, token));
 
     public Task<CpuStressResult> StartStressAsync(int workers, Action<CpuStressState>? stateChanged) =>
-        StartAsync(CpuTestKind.Stress, token => CpuStressService.RunAsync(workers, stateChanged, token));
+        StartAsync(TestLabOperation.Stress, token => CpuStressService.RunAsync(workers, stateChanged, token));
+
+    public Task<StorageBenchmarkRunResult> StartStorageBenchmarkAsync(StorageBenchmarkService service,
+        StorageBenchmarkRequest request, IProgress<StorageBenchmarkProgress>? progress) =>
+        StartAsync(TestLabOperation.StorageBenchmark, token => service.RunAsync(request, progress, token));
 
     public async Task StopAsync()
     {
         Task? active; lock (_gate) { _cancellation?.Cancel(); active = _activeTask; }
         if (active is not null) { try { await active.ConfigureAwait(false); } catch (OperationCanceledException) { } catch { } }
     }
-    private Task<TResult> StartAsync<TResult>(CpuTestKind kind, Func<CancellationToken, Task<TResult>> run)
+    internal Task<TResult> StartAsync<TResult>(TestLabOperation kind, Func<CancellationToken, Task<TResult>> run)
     {
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_activeKind != CpuTestKind.None) throw new InvalidOperationException("A TestLab operation is already running.");
+            if (_activeKind != TestLabOperation.None) throw new InvalidOperationException("A TestLab operation is already running.");
+            if (kind == TestLabOperation.None) throw new ArgumentOutOfRangeException(nameof(kind));
             _cancellation = new CancellationTokenSource();
             _activeKind = kind;
             Task<TResult> task = RunAndClearAsync(run, _cancellation.Token);
-            if (_activeKind != CpuTestKind.None) _activeTask = task;
+            if (_activeKind != TestLabOperation.None) _activeTask = task;
             return task;
         }
     }
@@ -88,11 +93,22 @@ public sealed class TestCoordinator : IDisposable
                 _cancellation?.Dispose();
                 _cancellation = null;
                 _activeTask = null;
-                _activeKind = CpuTestKind.None;
+                _activeKind = TestLabOperation.None;
             }
         }
     }
-    public void Dispose() { if (_disposed) return; _disposed = true; StopAsync().GetAwaiter().GetResult(); }
+    public void Dispose() => Dispose(waitForCompletion: true);
+
+    internal void Dispose(bool waitForCompletion)
+    {
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _disposed = true;
+        }
+        if (waitForCompletion) StopAsync().GetAwaiter().GetResult();
+        else _ = Task.Run(StopAsync);
+    }
 }
 
 public static class CpuBenchmarkService

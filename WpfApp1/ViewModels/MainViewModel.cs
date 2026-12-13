@@ -21,6 +21,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly SmartctlService _smartctlService = new();
     private readonly DispatcherTimer _timer;
     private bool _smartctlRefreshInProgress;
+    private bool _storageTopologyChanged;
     private bool _hasSuccessfulSnapshot;
     private DateTime _nextSmartctlRefreshUtc = DateTime.MinValue;
     private string _cpuTemperature = "Initializing...";
@@ -96,7 +97,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public ObservableCollection<string> GraphicsDevices { get; } = new();
     public ObservableCollection<string> AudioDevices { get; } = new();
     public ObservableCollection<NetworkAdapterInfo> NetworkAdapters { get; } = new();
-    public TestLabViewModel TestLab { get; } = new();
+    public TestLabViewModel TestLab { get; }
     public NetworkAdapterInfo? PrimaryNetworkAdapter => NetworkAdapters.FirstOrDefault();
     public bool HasActiveNetworkAdapter => PrimaryNetworkAdapter is not null;
 
@@ -134,9 +135,20 @@ public sealed class StorageDriveViewModel : INotifyPropertyChanged
     public string PowerOnCount => _snapshot.PowerOnCount;
     public string PowerOnHours => _snapshot.PowerOnHours;
     public string InterfaceType => _snapshot.InterfaceType;
-    public string ErrorFlag => _snapshot.ErrorFlag;
+    public string ErrorFlag => _snapshot.ErrorFlag != "No Errors" ? _snapshot.ErrorFlag : SmartctlData?.SmartPassed switch
+    {
+        false => LocalizationService.Instance["DiskSmartFailed"],
+        true => _snapshot.ErrorFlag,
+        null => LocalizationService.Instance["DiskHealthNotVerified"]
+    };
     public SmartctlDriveReport? SmartctlData { get; private set; }
     public string SmartctlStatus => SmartctlData?.StatusMessage ?? "SMART details unavailable.";
+    public WindowsStorageReliabilityReport? WindowsReliabilityData { get; private set; }
+    internal uint? DiskNumber => _snapshot.DiskNumber;
+    internal string? SerialNumber => _snapshot.SerialNumber;
+
+    internal bool Represents(StorageHealthSnapshot snapshot) => DiskNumber == snapshot.DiskNumber
+        && Name == snapshot.Name && SerialNumber == snapshot.SerialNumber;
 
     public void Update(StorageHealthSnapshot snapshot)
     {
@@ -153,6 +165,13 @@ public sealed class StorageDriveViewModel : INotifyPropertyChanged
         }
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SmartctlData)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SmartctlStatus)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ErrorFlag)));
+    }
+
+    internal void UpdateWindowsReliability(WindowsStorageReliabilityReport? report)
+    {
+        WindowsReliabilityData = report;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(WindowsReliabilityData)));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -307,6 +326,7 @@ public sealed class DriveTemperatureViewModel : INotifyPropertyChanged
     }
     public MainViewModel()
     {
+        TestLab = new TestLabViewModel(_smartctlService);
         // Prefer the shared engine created at application startup. If it's not available,
         // create and initialize a local instance.
         if (Overseer.App.HardwareEngine != null)
@@ -386,11 +406,12 @@ public sealed class DriveTemperatureViewModel : INotifyPropertyChanged
             foreach (StorageHealthSnapshot drive in snapshot.StorageDrives)
             {
                 StorageHealthSnapshot formattedDrive = ConvertDriveTemperature(drive);
-                StorageDriveViewModel? existingStorageDrive = StorageDrives.FirstOrDefault(item => item.Name == drive.Name);
+                StorageDriveViewModel? existingStorageDrive = StorageDrives.FirstOrDefault(item => item.Represents(drive));
 
                 if (existingStorageDrive == null)
                 {
                     StorageDrives.Add(new StorageDriveViewModel(formattedDrive));
+                    _storageTopologyChanged = true;
                 }
                 else
                 {
@@ -400,9 +421,10 @@ public sealed class DriveTemperatureViewModel : INotifyPropertyChanged
 
             for (int i = StorageDrives.Count - 1; i >= 0; i--)
             {
-                if (!snapshot.StorageDrives.Any(drive => drive.Name == StorageDrives[i].Name))
+                if (!snapshot.StorageDrives.Any(StorageDrives[i].Represents))
                 {
                     StorageDrives.RemoveAt(i);
+                    _storageTopologyChanged = true;
                 }
             }
 
@@ -518,27 +540,58 @@ public sealed class DriveTemperatureViewModel : INotifyPropertyChanged
         _engine.WriteIntelGpuDiagnostics();
     }
 
+    public Task LogWindowsGpuTelemetryDiagnosticsAsync()
+    {
+        return _engine.WriteWindowsGpuTelemetryDiagnosticsAsync();
+    }
+
     private void RequestSmartctlRefresh()
     {
-        if (_smartctlRefreshInProgress || DateTime.UtcNow < _nextSmartctlRefreshUtc)
+        if (TestLab.IsStorageBenchmarkRunning || _smartctlRefreshInProgress
+            || (!_storageTopologyChanged && DateTime.UtcNow < _nextSmartctlRefreshUtc))
         {
             return;
         }
 
         _smartctlRefreshInProgress = true;
         _nextSmartctlRefreshUtc = DateTime.UtcNow.AddMinutes(5);
-        _ = RefreshSmartctlAsync();
+        bool forceRefresh = _storageTopologyChanged;
+        _storageTopologyChanged = false;
+        _ = RefreshSmartctlAsync(forceRefresh);
     }
 
-    private async Task RefreshSmartctlAsync()
+    private async Task RefreshSmartctlAsync(bool forceRefresh)
     {
         try
         {
-            SmartctlRefreshResult result = await _smartctlService.GetReportsAsync().ConfigureAwait(true);
-            foreach (StorageDriveViewModel drive in StorageDrives)
+            StorageDriveViewModel[] drives = StorageDrives.ToArray();
+            SmartctlRefreshResult result = await _smartctlService.GetReportsAsync(forceRefresh).ConfigureAwait(true);
+            if (_disposed) return;
+            var requests = new List<(StorageDriveViewModel Drive, uint? Number, string? Serial)>();
+            foreach (StorageDriveViewModel drive in drives)
             {
-                SmartctlDriveReport? report = result.Reports.FirstOrDefault(candidate => IsSmartctlMatch(drive.Name, candidate));
+                if (!StorageDrives.Contains(drive)) continue;
+                SmartctlDriveReport? report = FindSmartctlReport(drive, result.Reports);
                 drive.UpdateSmartctlData(report, result.IsAvailable ? "SMART details unavailable for this device." : result.StatusMessage);
+                if (report?.HasDetailedHealth == true)
+                    drive.UpdateWindowsReliability(null);
+                else
+                    requests.Add((drive, drive.DiskNumber, drive.SerialNumber));
+            }
+
+            if (requests.Count == 0) return;
+            if (TestLab.IsStorageBenchmarkRunning)
+            {
+                _nextSmartctlRefreshUtc = DateTime.MinValue;
+                return;
+            }
+
+            var fallback = await Task.Run(() => requests.Select(request => (request.Drive,
+                Report: WindowsStorageReliability.Read(request.Number, request.Serial))).ToArray()).ConfigureAwait(true);
+            if (_disposed) return;
+            foreach (var (drive, report) in fallback)
+            {
+                if (StorageDrives.Contains(drive)) drive.UpdateWindowsReliability(report);
             }
         }
         catch (Exception ex)
@@ -549,6 +602,37 @@ public sealed class DriveTemperatureViewModel : INotifyPropertyChanged
         {
             _smartctlRefreshInProgress = false;
         }
+    }
+
+    private SmartctlDriveReport? FindSmartctlReport(StorageDriveViewModel drive, IReadOnlyList<SmartctlDriveReport> reports)
+    {
+        if (drive.DiskNumber is uint diskNumber)
+        {
+            string physicalPath = FormattableString.Invariant($"/dev/pd{diskNumber}");
+            string? shortPath = diskNumber switch
+            {
+                < 26 => $"/dev/sd{(char)('a' + diskNumber)}",
+                < 702 => $"/dev/sd{(char)('a' + diskNumber / 26 - 1)}{(char)('a' + diskNumber % 26)}",
+                _ => null
+            };
+
+            var physical = reports.FirstOrDefault(report =>
+                string.Equals(report.Device.Name, physicalPath, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(report.Device.Name, shortPath, StringComparison.OrdinalIgnoreCase));
+            if (physical is not null) return physical;
+        }
+
+        if (WindowsStorageReliability.IsUsableSerial(drive.SerialNumber))
+        {
+            var bySerial = reports.Where(report => string.Equals(report.SerialNumber?.Trim(), drive.SerialNumber,
+                StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+            if (bySerial.Length == 1) return bySerial[0];
+        }
+
+        if (drive.DiskNumber is not null) return null;
+        var byName = reports.Where(report => IsSmartctlMatch(drive.Name, report)).Take(2).ToArray();
+        return byName.Length == 1 && StorageDrives.Count(other => IsSmartctlMatch(other.Name, byName[0])) == 1
+            ? byName[0] : null;
     }
 
     private static bool IsSmartctlMatch(string hardwareName, SmartctlDriveReport candidate)

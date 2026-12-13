@@ -4,9 +4,12 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.Hardware.Storage;
 using System.Management;
 using System.IO;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using Overseer.Helpers;
 using Overseer.Services;
 
@@ -17,6 +20,7 @@ public sealed class HardwareMonitorEngine : IDisposable
     private readonly Computer _computer;
     private readonly UpdateVisitor _updateVisitor = new();
     private readonly WindowsSystemInfo _windowsSystemInfo = new();
+    private readonly WindowsGpuTelemetrySampler? _windowsGpuTelemetrySampler;
     private SystemInfoSnapshot? _systemInfo;
     private readonly Dictionary<string, string> _storageInterfaceCache = new(StringComparer.OrdinalIgnoreCase);
     private string? _cachedGpuMetadataName;
@@ -43,6 +47,18 @@ public sealed class HardwareMonitorEngine : IDisposable
 
         // Initialize immediately so ring0 drivers have time to bind before the first snapshot
         Initialize();
+
+        if (WindowsGpuTelemetrySampler.TryCreate(
+                out WindowsGpuTelemetrySampler? windowsGpuTelemetrySampler,
+                out IReadOnlyList<string> telemetryErrors))
+        {
+            _windowsGpuTelemetrySampler = windowsGpuTelemetrySampler;
+        }
+
+        foreach (string error in telemetryErrors)
+        {
+            Debug.WriteLine($"Windows GPU telemetry: {error}");
+        }
     }
 
     public void Initialize()
@@ -216,7 +232,8 @@ public sealed class HardwareMonitorEngine : IDisposable
             {
                 // ignore sensor parsing errors
             }
-            float? gpuUsage = FindSensorValue(gpu, SensorType.Load, "Core")
+            float? gpuUsage = FindSensorValue(gpu, SensorType.Load, "D3D 3D")
+                ?? FindSensorValue(gpu, SensorType.Load, "Core")
                 ?? FindSensorValue(gpu, SensorType.Load, "GPU Core")
                 ?? FindFirstValue(gpu, SensorType.Load);
             float? gpuPower = FindSensorValue(gpu, SensorType.Power, "Package")
@@ -226,6 +243,21 @@ public sealed class HardwareMonitorEngine : IDisposable
             // GPU clock (best-effort)
             float? gpuClock = FindSensorValue(gpu, SensorType.Clock, "Core")
                 ?? FindFirstValue(gpu, SensorType.Clock);
+
+            WindowsGpuTelemetrySampler.LiveReading? windowsGpuTelemetry =
+                _windowsGpuTelemetrySampler?.Read(
+                    gpu?.Name,
+                    includeTemperature: !TemperatureStatusService.IsAvailableTemperature(gpuTemp));
+            if (windowsGpuTelemetry?.UsagePercent is float windowsGpuUsage)
+            {
+                gpuUsage = windowsGpuUsage;
+            }
+
+            if (!TemperatureStatusService.IsAvailableTemperature(gpuTemp) &&
+                windowsGpuTelemetry?.TemperatureCelsius is float windowsGpuTemperature)
+            {
+                gpuTemp = windowsGpuTemperature;
+            }
 
             // CPU TDP fallback: if WMI TDP is unknown, show current package power as a runtime approximation
             string cpuTdpDisplay = _systemInfo?.CpuTdp ?? "Unknown";
@@ -603,6 +635,212 @@ public sealed class HardwareMonitorEngine : IDisposable
         }, "Unable to write Intel GPU telemetry diagnostics.");
     }
 
+    public async Task WriteWindowsGpuTelemetryDiagnosticsAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            HardwareSnapshot current = ReadSnapshot();
+            var provider = new WindowsGpuTelemetryProvider();
+            WindowsGpuTelemetryProvider.DiagnosticReport report =
+                await provider.CaptureAsync(cancellationToken);
+
+            AppLog.Write("================ WINDOWS GPU TELEMETRY POC ================");
+            AppLog.Write("Mode: on-demand diagnostics; live usage and temperature fallback use the validated Windows telemetry sources.");
+            AppLog.Write($"Identity: DXGI adapter LUID; counter: '{PdhGpuEngineNative.CounterPath}'; sample interval: {report.CounterSampleInterval.TotalSeconds:0.###} s.");
+            AppLog.Write("Usage calculation: sum process counters per physical engine, clamp each engine to 100%, then report the busiest engine for the adapter.");
+
+            if (report.Adapters.Count == 0)
+            {
+                AppLog.Write("No Windows GPU adapters were captured.");
+            }
+
+            for (int index = 0; index < report.Adapters.Count; index++)
+            {
+                LogWindowsGpuAdapter(index, report.Adapters[index]);
+            }
+
+            foreach (string error in report.Errors)
+            {
+                AppLog.Write($"Provider note: {error}");
+            }
+
+            AppLog.Write("--- Current Overseer / LibreHardwareMonitor comparison ---");
+            AppLog.Write($"Selected GPU: '{current.GpuName}' | Temp: {current.GpuTemperature} | Usage: {current.GpuUsage} | Power: {current.GpuPower} | Clock: {current.GpuClock} | Bus: {current.GpuBus}");
+            foreach (IHardware gpu in _computer.Hardware.Where(IsGpu))
+            {
+                AppLog.Write($"LHM GPU node: '{gpu.Name}' | Type: {gpu.HardwareType}");
+                ISensor[] sensors = GetSensors(gpu).ToArray();
+                if (sensors.Length == 0)
+                {
+                    AppLog.Write("  No sensors exposed.");
+                    continue;
+                }
+
+                foreach (ISensor sensor in sensors)
+                {
+                    AppLog.Write($"  {sensor.SensorType}: '{sensor.Name}' = {sensor.Value?.ToString(CultureInfo.InvariantCulture) ?? "null"}");
+                }
+            }
+
+            AppLog.Write($"POC elapsed time: {report.Elapsed.TotalMilliseconds:0} ms. No background sampler was left running.");
+            AppLog.Write("===========================================================");
+        }
+        catch (OperationCanceledException)
+        {
+            AppLog.Write("Windows GPU telemetry POC was cancelled.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("Windows GPU telemetry POC failed safely.", ex);
+        }
+    }
+
+    private static void LogWindowsGpuAdapter(int index, WindowsGpuTelemetryProvider.AdapterTelemetry adapter)
+    {
+        DxgiNative.AdapterInfo dxgi = adapter.Dxgi;
+        AppLog.Write($"--- Adapter #{index}: '{dxgi.Description}' ---");
+        AppLog.Write($"DXGI: Vendor=0x{dxgi.VendorId:X4} Device=0x{dxgi.DeviceId:X4} Subsystem=0x{dxgi.SubSysId:X8} Revision={dxgi.Revision} LUID={WindowsGpuTelemetryProvider.FormatLuid(dxgi.AdapterLuid)}");
+        AppLog.Write($"DXGI memory: dedicated={FormatBytes(dxgi.DedicatedVideoMemory)}, dedicated-system={FormatBytes(dxgi.DedicatedSystemMemory)}, shared={FormatBytes(dxgi.SharedSystemMemory)}");
+        LogVideoMemory("local", dxgi.LocalMemory);
+        LogVideoMemory("non-local", dxgi.NonLocalMemory);
+
+        if (adapter.Address.Available)
+        {
+            D3dKmtNative.AdapterAddress address = adapter.Address.Value;
+            if (address.BusNumber == uint.MaxValue || address.DeviceNumber > 31 || address.FunctionNumber > 7)
+            {
+                AppLog.Write($"D3DKMT bus: unavailable (driver sentinel {address.BusNumber}:{address.DeviceNumber}:{address.FunctionNumber})");
+            }
+            else
+            {
+                AppLog.Write($"D3DKMT bus: {address.BusNumber}:{address.DeviceNumber}:{address.FunctionNumber} (decimal B:D:F)");
+            }
+        }
+        else
+        {
+            AppLog.Write($"D3DKMT bus: unavailable ({WindowsGpuTelemetryProvider.DescribeUnavailable(adapter.Address)})");
+        }
+
+        if (adapter.AdapterType.Available)
+        {
+            AppLog.Write($"D3DKMT adapter type: 0x{adapter.AdapterType.Value.Value:X8} [{DescribeAdapterType(adapter.AdapterType.Value.Value)}]");
+        }
+        else
+        {
+            AppLog.Write($"D3DKMT adapter type: unavailable ({WindowsGpuTelemetryProvider.DescribeUnavailable(adapter.AdapterType)})");
+        }
+
+        string physicalCount = adapter.PhysicalAdapterCount.Available
+            ? adapter.PhysicalAdapterCount.Value.Count.ToString(CultureInfo.InvariantCulture)
+            : $"unavailable ({WindowsGpuTelemetryProvider.DescribeUnavailable(adapter.PhysicalAdapterCount)}; probing index 0)";
+        AppLog.Write($"D3DKMT physical-adapter count: {physicalCount}");
+
+        foreach (WindowsGpuTelemetryProvider.PhysicalAdapterTelemetry physical in adapter.PhysicalAdapters)
+        {
+            AppLog.Write($"  Physical adapter {physical.Index}:");
+            if (physical.Performance.Available)
+            {
+                D3dKmtNative.AdapterPerformanceData value = physical.Performance.Value;
+                AppLog.Write($"    Performance: temp={value.Temperature / 10d:0.0} C, power-limit usage={value.Power / 10d:0.0}%, fan={value.FanRpm} RPM, memory-clock={FormatGpuFrequency(value.MemoryFrequency)}, max-memory-clock={FormatGpuFrequency(value.MaxMemoryFrequency)}, memory-transfer={FormatBytes(value.MemoryBandwidth)}, PCIe-transfer={FormatBytes(value.PcieBandwidth)}, powered={value.PowerStateOverride}");
+            }
+            else
+            {
+                AppLog.Write($"    Performance: unavailable ({WindowsGpuTelemetryProvider.DescribeUnavailable(physical.Performance)})");
+            }
+
+            if (physical.Capabilities.Available)
+            {
+                D3dKmtNative.AdapterPerformanceDataCaps value = physical.Capabilities.Value;
+                AppLog.Write($"    Capabilities: temp-warning={value.TemperatureWarning / 10d:0.0} C (raw {value.TemperatureWarning}), temp-max={value.TemperatureMax / 10d:0.0} C (raw {value.TemperatureMax}), max-fan={value.MaxFanRpm} RPM, max-memory-bandwidth={FormatBytes(value.MaxMemoryBandwidth)}/s, max-PCIe-bandwidth={FormatBytes(value.MaxPcieBandwidth)}/s");
+            }
+            else
+            {
+                AppLog.Write($"    Capabilities: unavailable ({WindowsGpuTelemetryProvider.DescribeUnavailable(physical.Capabilities)})");
+            }
+
+            foreach (WindowsGpuTelemetryProvider.QueryResult<D3dKmtNative.NodePerformanceData> node in physical.Nodes)
+            {
+                D3dKmtNative.NodePerformanceData value = node.Value;
+                if (node.Available)
+                {
+                    AppLog.Write($"    Node {value.NodeOrdinal}: frequency={FormatGpuFrequency(value.Frequency)}, max={FormatGpuFrequency(value.MaxFrequency)}, voltage={value.Voltage} mV, transition-latency={value.MaxTransitionLatency * 100d:0} ns");
+                }
+                else
+                {
+                    AppLog.Write($"    Node {value.NodeOrdinal}: unavailable ({WindowsGpuTelemetryProvider.DescribeUnavailable(node)})");
+                }
+            }
+        }
+
+        if (adapter.Engines.Count == 0)
+        {
+            AppLog.Write("GPU Engine usage: no matching instances for this LUID.");
+        }
+        else
+        {
+            foreach (PdhGpuEngineNative.EngineReading engine in adapter.Engines)
+            {
+                AppLog.Write($"GPU Engine: phys={engine.PhysicalAdapterIndex} node={engine.EngineIndex} type='{engine.EngineType}' usage={engine.UtilizationPercent:0.###}% process-instances={engine.InstanceCount}");
+            }
+        }
+
+        string overallUsage = adapter.OverallUtilizationPercent.HasValue
+            ? $"{adapter.OverallUtilizationPercent.Value.ToString("0.###", CultureInfo.InvariantCulture)}%"
+            : "unavailable";
+        AppLog.Write($"Windows overall GPU usage (busiest engine): {overallUsage}");
+        foreach (string error in adapter.Errors)
+        {
+            AppLog.Write($"Adapter note: {error}");
+        }
+    }
+
+    private static void LogVideoMemory(string segment, DxgiNative.VideoMemoryInfo? memory)
+    {
+        if (memory is null)
+        {
+            AppLog.Write($"DXGI {segment} runtime memory: unsupported");
+            return;
+        }
+
+        AppLog.Write($"DXGI {segment} runtime memory: budget={FormatBytes(memory.Budget)}, usage={FormatBytes(memory.CurrentUsage)}, available-reservation={FormatBytes(memory.AvailableForReservation)}, reservation={FormatBytes(memory.CurrentReservation)}");
+    }
+
+    private static string DescribeAdapterType(uint value)
+    {
+        string[] labels =
+        {
+            "Render", "Display", "Software", "POST", "HybridDiscrete", "HybridIntegrated",
+            "IndirectDisplay", "Paravirtualized", "ACG", "SetTimingsFromVidPn", "Detachable",
+            "ComputeOnly", "Prototype", "RuntimePowerManagement", "TestOnly", "SingleAdapterHybrid"
+        };
+        string[] active = labels.Where((_, bit) => (value & (1u << bit)) != 0).ToArray();
+        return active.Length == 0 ? "none" : string.Join(", ", active);
+    }
+
+    private static string FormatBytes(ulong bytes)
+    {
+        const double gibibyte = 1024d * 1024d * 1024d;
+        const double mebibyte = 1024d * 1024d;
+        return bytes >= gibibyte
+            ? $"{bytes / gibibyte:0.###} GiB ({bytes} bytes)"
+            : $"{bytes / mebibyte:0.###} MiB ({bytes} bytes)";
+    }
+
+    private static string FormatGpuFrequency(ulong hertz)
+    {
+        if (hertz == 0)
+        {
+            return "unavailable";
+        }
+
+        if (hertz < 1_000_000)
+        {
+            return $"unavailable (implausible raw value {hertz} Hz)";
+        }
+
+        return $"{hertz / 1_000_000d:0.###} MHz";
+    }
+
     private static void LogIntelGraphicsRuntime()
     {
         string systemDirectory = Environment.SystemDirectory;
@@ -746,6 +984,7 @@ public sealed class HardwareMonitorEngine : IDisposable
             return;
         }
 
+        _windowsGpuTelemetrySampler?.Dispose();
         TryRead(() => _computer.Close(), "Unable to close hardware monitor.");
         _disposed = true;
     }
@@ -759,6 +998,7 @@ public sealed class HardwareMonitorEngine : IDisposable
 
         bool hasWarnings = HasWarningSensors(storage);
         bool hasCriticalFailure = HasExplicitCriticalFailure(storage);
+        var device = (storage as StorageDevice)?.Storage;
 
         return new StorageHealthSnapshot(
             FormatName(storage.Name, "Unknown Drive"),
@@ -772,7 +1012,11 @@ public sealed class HardwareMonitorEngine : IDisposable
             FindStorageCounter(storage, "Power On Count"),
             FindStorageCounter(storage, "Power On Hours"),
             GetStorageInterfaceType(storage),
-            hasWarnings || hasCriticalFailure ? "Warnings Detected" : "No Errors");
+            hasWarnings || hasCriticalFailure ? "Warnings Detected" : "No Errors")
+        {
+            DiskNumber = device is not null && device.DriveNumber >= 0 ? (uint)device.DriveNumber : null,
+            SerialNumber = device?.SerialNumber?.Trim()
+        };
     }
 
     private void UpdateHardware()
@@ -1289,5 +1533,9 @@ public sealed record StorageHealthSnapshot(
     string PowerOnCount,
     string PowerOnHours,
     string InterfaceType,
-    string ErrorFlag);
+    string ErrorFlag)
+{
+    internal uint? DiskNumber { get; init; }
+    internal string? SerialNumber { get; init; }
+}
 

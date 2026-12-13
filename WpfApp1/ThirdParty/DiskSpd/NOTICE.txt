@@ -1,0 +1,20 @@
+DiskSpd 2.3.0 source build
+Copyright (c) 2014 Microsoft
+Source: https://github.com/microsoft/diskspd/tree/5e7025bfc9d1364f185d4c30963d7ac79195435e
+
+The DiskSpd source is provided under the MIT License. See LICENSE.txt.
+Any accompanying independently compiled DiskSpd executable is produced by
+the Overseer project from this source. Microsoft does not endorse Overseer.
+Microsoft's precompiled DiskSpd release archive is a separate distribution.
+
+The Windows SDK and Microsoft Visual C++ runtime have separate Microsoft
+license terms. The DiskSpd MIT license does not grant rights to redistribute
+Windows or MSVC runtime files. See the applicable toolchain and runtime terms:
+https://visualstudio.microsoft.com/license-terms/
+https://learn.microsoft.com/visualstudio/releases/2026/redistribution
+
+The Windows release packages the following unmodified retail x64 Visual C++
+runtime files from Microsoft's Visual Studio REDIST directory: msvcp140.dll,
+vcruntime140.dll, and vcruntime140_1.dll. These files are Microsoft software,
+not part of the MIT-licensed DiskSpd source. The Windows Universal CRT and
+other Windows system files are not included here.

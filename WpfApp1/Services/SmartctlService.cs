@@ -19,6 +19,21 @@ public sealed class SmartctlService
     private IReadOnlyList<SmartctlDriveReport> _cachedReports = Array.Empty<SmartctlDriveReport>();
     private DateTime _lastRefreshUtc = DateTime.MinValue;
 
+    internal IReadOnlyList<SmartctlDriveReport> CachedReports => _cachedReports;
+
+    internal async Task<SmartctlDriveReport?> ReadDeviceAsync(SmartctlDevice device, CancellationToken token)
+    {
+        await _refreshGate.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            string executable = GetExecutablePath();
+            if (!File.Exists(executable)) return null;
+            ProcessResult result = await RunAsync(executable, BuildDeviceArguments(device), token).ConfigureAwait(false);
+            return ParseReport(device, result);
+        }
+        finally { _refreshGate.Release(); }
+    }
+
     public async Task<SmartctlRefreshResult> GetReportsAsync(bool forceRefresh = false, CancellationToken cancellationToken = default)
     {
         if (!forceRefresh && DateTime.UtcNow - _lastRefreshUtc < RefreshInterval)
@@ -179,7 +194,11 @@ public sealed class SmartctlService
                 hostWrites,
                 GetString(root, "ata_smart_data", "self_test", "status", "string"),
                 attributes,
-                nvme);
+                nvme)
+            {
+                TemperatureCelsius = int.TryParse(GetNumberText(root, "temperature", "current"), NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out int temperature) ? temperature : null
+            };
         }
         catch (JsonException)
         {
@@ -201,7 +220,15 @@ public sealed class SmartctlService
             GetNumberText(item, "worst") ?? "-",
             GetNumberText(item, "thresh") ?? "-",
             GetString(item, "when_failed") ?? "-",
-            GetString(item, "raw", "string") ?? GetNumberText(item, "raw", "value") ?? "-")).ToArray();
+            GetString(item, "raw", "string") ?? GetNumberText(item, "raw", "value") ?? "-")
+        {
+            AttributeType = TryGetBool(item, "flags", "prefailure") switch
+            {
+                true => "Pre-fail",
+                false => "Old_age",
+                null => "-"
+            }
+        }).ToArray();
     }
 
     private static SmartctlNvmeHealth? ParseNvmeHealth(JsonElement root)
@@ -321,7 +348,10 @@ public sealed class SmartctlService
 
 public sealed record SmartctlDevice(string Name, string? Type, string? InfoName);
 
-public sealed record SmartctlAtaAttribute(string Id, string Name, string Value, string Worst, string Threshold, string WhenFailed, string RawValue);
+public sealed record SmartctlAtaAttribute(string Id, string Name, string Value, string Worst, string Threshold, string WhenFailed, string RawValue)
+{
+    public string AttributeType { get; init; } = "-";
+}
 
 public sealed record SmartctlNvmeAttribute(string Id, string Name, string Current, string Threshold, string RawValue);
 
@@ -346,6 +376,9 @@ public sealed record SmartctlDriveReport(
     IReadOnlyList<SmartctlAtaAttribute> AtaAttributes,
     SmartctlNvmeHealth? NvmeHealth)
 {
+    public int? TemperatureCelsius { get; init; }
+    public bool HasDetailedHealth => AtaAttributes.Count > 0 || NvmeHealth is not null;
+
     public static SmartctlDriveReport Unavailable(SmartctlDevice device, string message) => new(device, false, message, device.InfoName ?? device.Name, null, null, null, null, null, null, null, null, null, null, null, Array.Empty<SmartctlAtaAttribute>(), null);
 }
 

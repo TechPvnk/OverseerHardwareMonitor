@@ -17,6 +17,7 @@ namespace Overseer.Views;
 public partial class SidebarWindow : Window
 {
     private const int ExtendedStyleIndex = -20;
+    private const long TopmostStyle = 0x00000008L;
     private const long TransparentStyle = 0x00000020L;
     private const long NoActivateStyle = 0x08000000L;
     private const double VerticalSidebarWidth = 320d;
@@ -24,10 +25,16 @@ public partial class SidebarWindow : Window
     private const double HorizontalMinimumHeight = 150d;
     private const double SidebarChromeHeight = 86d;
     private const uint SetPositionNoSize = 0x0001;
+    private const uint SetPositionNoMove = 0x0002;
     private const uint SetPositionNoZOrder = 0x0004;
     private const uint SetPositionNoActivate = 0x0010;
+    private const uint GetWindowPrevious = 3;
+    private static readonly IntPtr TopmostWindow = new(-1);
+    private static readonly object DisplayMenuTag = new();
     private readonly SidebarViewModel _viewModel;
     private readonly DispatcherTimer _clickThroughTimer;
+    private readonly DispatcherTimer _alwaysOnTopTimer;
+    private bool _isDragging;
 
     public SidebarWindow(SidebarViewModel viewModel)
     {
@@ -36,12 +43,18 @@ public partial class SidebarWindow : Window
         DataContext = viewModel;
         Loaded += SidebarWindow_Loaded;
         DpiChanged += SidebarWindow_DpiChanged;
-        _viewModel.PropertyChanged += ViewModelPropertyChanged;
         _clickThroughTimer = new DispatcherTimer(DispatcherPriority.Input)
         {
             Interval = TimeSpan.FromMilliseconds(50d)
         };
         _clickThroughTimer.Tick += ClickThroughTimer_Tick;
+        _alwaysOnTopTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(500d)
+        };
+        _alwaysOnTopTimer.Tick += AlwaysOnTopTimer_Tick;
+        IsVisibleChanged += SidebarWindow_IsVisibleChanged;
+        _viewModel.PropertyChanged += ViewModelPropertyChanged;
     }
 
     public bool IsClickThrough
@@ -61,6 +74,7 @@ public partial class SidebarWindow : Window
     private void SidebarWindow_Loaded(object sender, RoutedEventArgs e)
     {
         QueuePreferredBounds();
+        UpdateAlwaysOnTopTimer();
     }
 
     private void ViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -76,6 +90,81 @@ public partial class SidebarWindow : Window
             ApplyClickThrough();
             ClickThroughChanged?.Invoke(this, EventArgs.Empty);
         }
+        else if (e.PropertyName == nameof(SidebarViewModel.IsAlwaysOnTop))
+        {
+            UpdateAlwaysOnTopTimer();
+        }
+    }
+
+    private void SidebarWindow_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => UpdateAlwaysOnTopTimer();
+
+    private void UpdateAlwaysOnTopTimer()
+    {
+        if (IsVisible && _viewModel.IsAlwaysOnTop)
+        {
+            _alwaysOnTopTimer.Start();
+        }
+        else
+        {
+            _alwaysOnTopTimer.Stop();
+        }
+    }
+
+    private void AlwaysOnTopTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!IsVisible || !_viewModel.IsAlwaysOnTop || WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
+        RestoreTopmostIfNeeded(new WindowInteropHelper(this).Handle, GetForegroundWindow());
+    }
+
+    private static void RestoreTopmostIfNeeded(IntPtr handle, IntPtr foreground)
+    {
+        if (handle == IntPtr.Zero || (IsNativeTopmost(handle) && !IsCoveredByForegroundWindow(handle, foreground)))
+        {
+            return;
+        }
+
+        SetWindowPos(handle, TopmostWindow, 0, 0, 0, 0, SetPositionNoMove | SetPositionNoSize | SetPositionNoActivate);
+    }
+
+    private static bool IsNativeTopmost(IntPtr handle) =>
+        (GetWindowLongPtr(handle, ExtendedStyleIndex).ToInt64() & TopmostStyle) != 0;
+
+    private static bool IsCoveredByForegroundWindow(IntPtr handle, IntPtr foreground)
+    {
+        if (foreground == IntPtr.Zero || foreground == handle || !IsNativeTopmost(foreground))
+        {
+            return false;
+        }
+
+        // Keep Overseer's own menus and dialogs above the sidebar.
+        if (GetWindowThreadProcessId(foreground, out uint processId) == 0 || processId == (uint)Environment.ProcessId
+            || !GetWindowRect(handle, out NativeRect sidebarBounds)
+            || !GetWindowRect(foreground, out NativeRect foregroundBounds)
+            || !sidebarBounds.Intersects(foregroundBounds))
+        {
+            return false;
+        }
+
+        // The game can raise the same HWND again without changing the foreground window.
+        IntPtr previous = handle;
+        for (int i = 0; i < 256; i++)
+        {
+            previous = GetWindow(previous, GetWindowPrevious);
+            if (previous == IntPtr.Zero)
+            {
+                break;
+            }
+            if (previous == foreground)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void QueuePreferredBounds()
@@ -146,6 +235,11 @@ public partial class SidebarWindow : Window
 
     private void ApplyPreferredBounds()
     {
+        if (_isDragging)
+        {
+            return;
+        }
+
         FormsScreen screen = ResolveDockScreen();
         System.Drawing.Rectangle workArea = screen.WorkingArea;
         DpiScale dpi = VisualTreeHelper.GetDpi(this);
@@ -238,15 +332,6 @@ public partial class SidebarWindow : Window
         return fallback;
     }
 
-    private void RememberCurrentMonitor()
-    {
-        IntPtr handle = new WindowInteropHelper(this).Handle;
-        if (handle != IntPtr.Zero)
-        {
-            RememberMonitor(FormsScreen.FromHandle(handle));
-        }
-    }
-
     private static void RememberMonitor(FormsScreen screen)
     {
         SidebarSettings settings = SidebarSettingsService.Instance.Settings;
@@ -265,10 +350,32 @@ public partial class SidebarWindow : Window
     {
         if (e.LeftButton == MouseButtonState.Pressed)
         {
-            DragMove();
-            RememberCurrentMonitor();
+            _isDragging = true;
+            try
+            {
+                DragMove();
+            }
+            finally
+            {
+                _isDragging = false;
+            }
+
+            RememberMonitor(ResolvePointerScreen());
             QueuePreferredBounds();
         }
+    }
+
+    private FormsScreen ResolvePointerScreen()
+    {
+        if (GetCursorPos(out NativePoint cursorPosition))
+        {
+            return FormsScreen.FromPoint(new System.Drawing.Point(cursorPosition.X, cursorPosition.Y));
+        }
+
+        IntPtr handle = new WindowInteropHelper(this).Handle;
+        return handle != IntPtr.Zero
+            ? FormsScreen.FromHandle(handle)
+            : FormsScreen.PrimaryScreen ?? FormsScreen.AllScreens[0];
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -295,6 +402,50 @@ public partial class SidebarWindow : Window
             button.ContextMenu.PlacementTarget = button;
             button.ContextMenu.IsOpen = true;
         }
+    }
+
+    private void SidebarContextMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ContextMenu menu)
+        {
+            return;
+        }
+
+        FormsScreen selectedScreen = ResolveDockScreen();
+        FormsScreen[] screens = FormsScreen.AllScreens;
+        MenuItem[] existingDisplayItems = menu.Items
+            .OfType<MenuItem>()
+            .Where(item => ReferenceEquals(item.Tag, DisplayMenuTag))
+            .ToArray();
+        foreach (MenuItem item in existingDisplayItems)
+        {
+            menu.Items.Remove(item);
+        }
+
+        for (int index = 0; index < screens.Length; index++)
+        {
+            FormsScreen screen = screens[index];
+            string displayName = string.Format(LocalizationService.Instance["SidebarDisplayFormat"], index + 1);
+            string primaryLabel = screen.Primary
+                ? $" ({LocalizationService.Instance["SidebarPrimaryDisplay"]})"
+                : string.Empty;
+            MenuItem item = new()
+            {
+                Header = $"{displayName}{primaryLabel} - {screen.Bounds.Width} x {screen.Bounds.Height}",
+                IsCheckable = true,
+                IsChecked = string.Equals(screen.DeviceName, selectedScreen.DeviceName, StringComparison.OrdinalIgnoreCase),
+                StaysOpenOnClick = false,
+                Tag = DisplayMenuTag
+            };
+            item.Click += (_, _) => SelectDisplay(screen);
+            menu.Items.Insert(2 + index, item);
+        }
+    }
+
+    private void SelectDisplay(FormsScreen screen)
+    {
+        RememberMonitor(screen);
+        QueuePreferredBounds();
     }
 
     private void DriveMenuButton_Click(object sender, RoutedEventArgs e)
@@ -333,9 +484,12 @@ public partial class SidebarWindow : Window
     {
         Loaded -= SidebarWindow_Loaded;
         DpiChanged -= SidebarWindow_DpiChanged;
+        IsVisibleChanged -= SidebarWindow_IsVisibleChanged;
         _viewModel.PropertyChanged -= ViewModelPropertyChanged;
         _clickThroughTimer.Stop();
         _clickThroughTimer.Tick -= ClickThroughTimer_Tick;
+        _alwaysOnTopTimer.Stop();
+        _alwaysOnTopTimer.Tick -= AlwaysOnTopTimer_Tick;
         _viewModel.Dispose();
         base.OnClosed(e);
     }
@@ -357,6 +511,9 @@ public partial class SidebarWindow : Window
 
         public int Width => Right - Left;
         public int Height => Bottom - Top;
+
+        public bool Intersects(NativeRect other) =>
+            Left < other.Right && Right > other.Left && Top < other.Bottom && Bottom > other.Top;
     }
 
     [DllImport("user32.dll")]
@@ -366,6 +523,15 @@ public partial class SidebarWindow : Window
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetWindowRect(IntPtr window, out NativeRect rectangle);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr window, uint command);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -12,6 +12,20 @@ Detailed SMART data needs `ThirdParty\Smartmontools\bin\smartctl.exe` in the app
 
 Reasons detailed data may be unavailable include USB-to-SATA/NVMe bridge limitations, RAID/controller abstraction, permission denial, an unsupported device, a timeout, or malformed tool output. The Disk Health summary remains the fallback. See [Smartmontools integration notes](../ThirdParty/Smartmontools/README.md).
 
+## Storage Benchmark Cannot Start or Stops Early
+
+- Confirm the selected drive letter, writable NTFS/ReFS filesystem, and
+  free space for the selected file plus 256 MiB. exFAT and FAT32 are not supported.
+- A missing-helper warning means this build has no verified DiskSpd helper.
+  Keep the published folder intact. For source builds, see the
+  [release build instructions](../installer/README.md).
+- On errors, copy the TestLab result. It includes the failed workload, pass,
+  and Windows or DiskSpd error code when available. **Tools > Open Log**
+  includes detailed local diagnostics. Redact private paths before sharing.
+- Stop and wait for cleanup before unplugging. After removal or a forced
+  shutdown, reconnect the original volume and start another benchmark to
+  retry recovery. Overseer leaves any file it cannot verify untouched.
+
 ## FPS Does Not Appear
 
 FPS requires the bundled `ThirdParty\PresentMon\PresentMon.exe` and a compatible active 3D application. The FPS module starts PresentMon only when it is visible, and stops it when hidden or when Sidebar Mode closes. Brief `No new frames` messages can occur when a game stops presenting frames; the last valid sample is retained briefly before Overseer marks it unavailable.

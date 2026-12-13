@@ -25,13 +25,20 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
     private const int MaxHistoryPoints = 120;
     private const string NoValue = "\u2014";
     private readonly TestCoordinator _coordinator = new();
+    private readonly StorageBenchmarkService _storageBenchmark;
+    private long _storageStarted;
+    private int _storageGeneration;
+    private StorageBenchmarkProgress _storageProgress = new(StorageBenchmarkState.Idle,
+        StorageBenchmarkPhase.Validation, null, 0, 0, 0, 0, TimeSpan.Zero);
+    private StorageBenchmarkRunResult? _lastStorageAttempt;
+    private StorageBenchmarkRunResult? _lastCompletedStorageBenchmark;
     private CpuTestSession? _session;
     private DateTime _startedUtc;
     private TestLabThreadOption? _selectedThreadOption;
     private TestLabDurationOption? _selectedDurationOption;
     private CpuBenchmarkState _benchmarkState;
     private CpuStressState _stressState;
-    private CpuTestKind _activeTest;
+    private TestLabOperation _activeTest;
     private bool _isStopping;
     private TimeSpan? _stressDuration;
     private BenchmarkRun? _lastBenchmark;
@@ -47,15 +54,19 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
     private string _currentPower = "—";
     private string _elapsed = "00:00:00";
     private bool _disposed;
+    private bool _endingWindowsSession;
     private bool _useFahrenheit;
 
-    public TestLabViewModel()
+    public TestLabViewModel(SmartctlService? smartctl = null)
     {
+        _storageBenchmark = new(smartctl ?? new SmartctlService());
+        Storage = new(this, _storageBenchmark);
         RebuildOptions();
         LocalizationService.Instance.PropertyChanged += LocalizationChanged;
     }
 
     public ObservableCollection<TestLabThreadOption> ThreadOptions { get; } = new();
+    public StorageBenchmarkViewModel Storage { get; }
     public ObservableCollection<TestLabDurationOption> DurationOptions { get; } = new();
     public ObservableCollection<double> TemperatureHistory { get; } = new();
     public ObservableCollection<double> UsageHistory { get; } = new();
@@ -64,10 +75,38 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
     public string CpuCoresThreads { get => _cpuCoresThreads; private set => SetProperty(ref _cpuCoresThreads, value); }
     public TestLabThreadOption? SelectedThreadOption { get => _selectedThreadOption; set => SetProperty(ref _selectedThreadOption, value); }
     public TestLabDurationOption? SelectedDurationOption { get => _selectedDurationOption; set => SetProperty(ref _selectedDurationOption, value); }
-    public bool IsStressRunning => _activeTest == CpuTestKind.Stress;
-    public bool IsTestRunning => _activeTest != CpuTestKind.None;
+    public bool IsStressRunning => _activeTest == TestLabOperation.Stress;
+    public bool IsStorageBenchmarkRunning => _activeTest == TestLabOperation.StorageBenchmark;
+    public bool IsTestRunning => _activeTest != TestLabOperation.None;
     public bool CanStartTest => !IsTestRunning;
-    public bool CanStopTest => IsTestRunning && !_isStopping;
+    public bool CanStopTest => IsTestRunning && !_isStopping &&
+        (!IsStorageBenchmarkRunning || StorageProgress.State != StorageBenchmarkState.Stopping);
+
+    public StorageBenchmarkProgress StorageProgress
+    {
+        get => _storageProgress;
+        private set
+        {
+            var previous = _storageProgress.State;
+            if (!SetProperty(ref _storageProgress, value)) return;
+            Storage.ProgressChanged();
+            OnPropertyChanged(nameof(ActiveTestDetail));
+            if (previous != value.State) OnPropertyChanged(nameof(CanStopTest));
+        }
+    }
+    public StorageBenchmarkRunResult? LastStorageAttempt
+    {
+        get => _lastStorageAttempt;
+        private set
+        {
+            if (SetProperty(ref _lastStorageAttempt, value)) OnPropertyChanged(nameof(CopyableResultsText));
+        }
+    }
+    public StorageBenchmarkRunResult? LastCompletedStorageBenchmark
+    {
+        get => _lastCompletedStorageBenchmark;
+        private set => SetProperty(ref _lastCompletedStorageBenchmark, value);
+    }
     public bool ThermalSafetyEnabled { get => _thermalSafetyEnabled; set => SetProperty(ref _thermalSafetyEnabled, value); }
     public bool ThermalSafetyAvailable { get => _thermalSafetyAvailable; private set => SetProperty(ref _thermalSafetyAvailable, value); }
     public string CurrentTemperature { get => _currentTemperature; private set => SetProperty(ref _currentTemperature, value); }
@@ -75,7 +114,7 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
     public string CurrentPower { get => _currentPower; private set => SetProperty(ref _currentPower, value); }
     public string BenchmarkStatus => _benchmarkState switch
     {
-        _ when _activeTest == CpuTestKind.Benchmark && _isStopping => L("TestLabStopping"),
+        _ when _activeTest == TestLabOperation.Benchmark && _isStopping => L("TestLabStopping"),
         CpuBenchmarkState.Preparing => L("TestLabPreparing"),
         CpuBenchmarkState.WarmingUpSingle => L("TestLabWarmupSingle"),
         CpuBenchmarkState.RunningSingle => L("TestLabMeasureSingle"),
@@ -107,7 +146,8 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
             $"{L("TestLabMultiThreadRatio")}: {Ratio}", FormatRows(BenchmarkResultRows) });
     public string LastStressSummary => FormatRows(StressResultRows);
     public string CopyableResultsText =>
-        $"{CpuModel}\n{CpuCoresThreads}\n\n{L("TestLabLastBenchmark")}\n{DisplayResult(LastBenchmarkSummary)}\n\n{L("TestLabLastStress")}\n{DisplayResult(LastStressSummary)}";
+        $"{CpuModel}\n{CpuCoresThreads}\n\n{L("TestLabLastBenchmark")}\n{DisplayResult(LastBenchmarkSummary)}\n\n{L("TestLabLastStress")}\n{DisplayResult(LastStressSummary)}" +
+        (Storage.HasResult ? $"{Environment.NewLine}{Environment.NewLine}{Storage.ResultsText}" : "");
     private bool _isBatteryPower;
     public bool IsBatteryPower { get => _isBatteryPower; private set => SetProperty(ref _isBatteryPower, value); }
     public bool ShouldShowStressWarning => !TestLabSettingsService.Instance.SuppressStressWarning;
@@ -118,20 +158,23 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
     }
     public string ActiveTestName => _activeTest switch
     {
-        CpuTestKind.Benchmark => L("TestLabCpuBenchmark"),
-        CpuTestKind.Stress => L("TestLabCpuStress"),
+        TestLabOperation.Benchmark => L("TestLabCpuBenchmark"),
+        TestLabOperation.Stress => L("TestLabCpuStress"),
+        TestLabOperation.StorageBenchmark => L("TestLabStorageBenchmark"),
         _ => string.Empty
     };
     public string ActiveTestDetail => _activeTest switch
     {
-        CpuTestKind.Benchmark => $"{BenchmarkStatus}  |  {Elapsed}",
-        CpuTestKind.Stress => $"{StressStatus}  |  {Elapsed}  |  {CurrentTemperature}  |  {CurrentUsage}",
+        TestLabOperation.Benchmark => $"{BenchmarkStatus}  |  {Elapsed}",
+        TestLabOperation.Stress => $"{StressStatus}  |  {Elapsed}  |  {CurrentTemperature}  |  {CurrentUsage}",
+        TestLabOperation.StorageBenchmark => $"{Storage.Status}  |  {FormatElapsed(StorageProgress.Elapsed)}",
         _ => string.Empty
     };
 
     public void ObserveTelemetry(HardwareSnapshot snapshot, TemperatureStatus cpuStatus, bool useFahrenheit)
     {
         _useFahrenheit = useFahrenheit;
+        Storage.SetTemperatureUnit(useFahrenheit);
         CpuModel = snapshot.CpuName; CpuCoresThreads = snapshot.CpuCoresThreads;
         OnPropertyChanged(nameof(CopyableResultsText));
         IsBatteryPower = snapshot.BatteryInfo.Contains("AC: Offline", StringComparison.OrdinalIgnoreCase);
@@ -139,6 +182,8 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
         ThermalSafetyAvailable = temperatureAvailable;
         CurrentTemperature = FormatTemperature(snapshot.CpuTemperatureValue);
         CurrentUsage = FormatValue(snapshot.CpuUsageValue, "%"); CurrentPower = FormatValue(snapshot.CpuPowerValue, "W");
+        if (IsStorageBenchmarkRunning)
+            StorageProgress = StorageProgress with { Elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(_storageStarted) };
         if (_session is null) return;
         _session.AddTelemetry(snapshot.CpuTemperatureValue, snapshot.CpuUsageValue, snapshot.CpuPowerValue);
         AddHistory(TemperatureHistory, snapshot.CpuTemperatureValue, true); AddHistory(UsageHistory, snapshot.CpuUsageValue, false);
@@ -165,7 +210,7 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
     {
         if (IsTestRunning) return;
         _benchmarkState = CpuBenchmarkState.Preparing;
-        StartSession(CpuTestKind.Benchmark);
+        StartSession(TestLabOperation.Benchmark);
         try
         {
             CpuBenchmarkResult result = await _coordinator.StartBenchmarkAsync(SelectedThreadOption?.Count ?? Environment.ProcessorCount, UpdateBenchmarkState);
@@ -187,7 +232,7 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
         _stressDuration = SelectedDurationOption?.Duration;
         _requestedStopReason = CpuTestStopReason.UserStopped;
         _stressState = CpuStressState.Preparing;
-        StartSession(CpuTestKind.Stress);
+        StartSession(TestLabOperation.Stress);
         try
         {
             CpuStressResult result = await _coordinator.StartStressAsync(SelectedThreadOption?.Count ?? Environment.ProcessorCount, UpdateStressState);
@@ -200,6 +245,44 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
         finally { EndSession(); }
     }
 
+    public async Task<StorageBenchmarkRunResult?> StartStorageBenchmarkAsync(StorageBenchmarkRequest request)
+    {
+        if (IsTestRunning) return null;
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Profile);
+        int generation = ++_storageGeneration;
+        _activeTest = TestLabOperation.StorageBenchmark;
+        _storageStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+        StorageProgress = new(StorageBenchmarkState.Preparing, StorageBenchmarkPhase.Validation, null,
+            0, request.Profile.Passes, 0, 0, TimeSpan.Zero);
+        NotifyActivity();
+
+        var progress = new Progress<StorageBenchmarkProgress>(value =>
+        {
+            if (IsStorageBenchmarkRunning && _storageGeneration == generation)
+                StorageProgress = value with
+                {
+                    Elapsed = value.Elapsed < StorageProgress.Elapsed ? StorageProgress.Elapsed : value.Elapsed,
+                    State = _isStopping ? StorageBenchmarkState.Stopping : value.State
+                };
+        });
+        try
+        {
+            StorageBenchmarkRunResult result = await _coordinator.StartStorageBenchmarkAsync(_storageBenchmark, request, progress);
+            LastStorageAttempt = result;
+            foreach (var failure in result.Failures)
+            {
+                string pass = failure.Workload is { } work ? $" {work.Workload}/{work.Direction} pass {failure.Pass}" : "";
+                AppLog.Write($"Storage benchmark ({request.Volume.MountPoint}, {request.Profile.Kind}) " +
+                    $"{failure.Phase}/{failure.Kind}{pass}; Windows={failure.WindowsError}; DiskSpd={failure.ExitCode}: {failure.Message}");
+            }
+            if (result.State == StorageBenchmarkState.Completed) LastCompletedStorageBenchmark = result;
+            StorageProgress = StorageProgress with { State = result.State, Elapsed = result.Elapsed, Workload = null, CurrentPass = 0 };
+            return result;
+        }
+        finally { EndSession(); }
+    }
+
     public async Task StopAsync(CpuTestStopReason reason = CpuTestStopReason.UserStopped)
     {
         if (!IsTestRunning) return;
@@ -207,14 +290,32 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
         {
             _requestedStopReason = reason;
             _isStopping = true;
+            if (IsStorageBenchmarkRunning)
+                StorageProgress = StorageProgress with { State = StorageBenchmarkState.Stopping };
             OnPropertyChanged(nameof(CanStopTest));
             NotifyStatus();
         }
-        await _coordinator.StopAsync();
+        await _coordinator.StopAsync().ConfigureAwait(false);
     }
     public void SuppressStressWarning() => TestLabSettingsService.Instance.SetSuppressStressWarning(true);
 
-    private void StartSession(CpuTestKind kind)
+    internal void StopForWindowsSessionEnd()
+    {
+        if (_endingWindowsSession || !IsStorageBenchmarkRunning) return;
+        _endingWindowsSession = true;
+        // The job closes at process exit. An unfinished file remains journaled for recovery.
+        try
+        {
+            if (!Task.Run(_coordinator.StopAsync).Wait(TimeSpan.FromSeconds(3)))
+                AppLog.Write("Windows shutdown: storage cleanup did not finish within three seconds; recovery may be needed.");
+        }
+        catch (AggregateException ex)
+        {
+            AppLog.Write("Windows shutdown: could not finish stopping the storage benchmark.", ex);
+        }
+    }
+
+    private void StartSession(TestLabOperation kind)
     {
         _startedUtc = DateTime.UtcNow;
         _session = new CpuTestSession(_startedUtc);
@@ -230,17 +331,20 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
     {
         _session = null;
         _isStopping = false;
-        _activeTest = CpuTestKind.None;
+        _activeTest = TestLabOperation.None;
         NotifyActivity();
+        OnPropertyChanged(nameof(CopyableResultsText));
     }
 
     private void NotifyActivity()
     {
         OnPropertyChanged(nameof(IsTestRunning));
         OnPropertyChanged(nameof(IsStressRunning));
+        OnPropertyChanged(nameof(IsStorageBenchmarkRunning));
         OnPropertyChanged(nameof(CanStartTest));
         OnPropertyChanged(nameof(CanStopTest));
         NotifyStatus();
+        Storage.Changed();
     }
 
     private void NotifyStatus()
@@ -253,7 +357,7 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
 
     private void UpdateBenchmarkState(CpuBenchmarkState state) => Application.Current.Dispatcher.BeginInvoke(() =>
     {
-        if (_activeTest != CpuTestKind.Benchmark || _isStopping) return;
+        if (_activeTest != TestLabOperation.Benchmark || _isStopping) return;
         _benchmarkState = state;
         NotifyStatus();
     });
@@ -341,8 +445,15 @@ public sealed class TestLabViewModel : INotifyPropertyChanged, IDisposable
         RebuildOptions();
         RefreshResults();
         NotifyStatus();
+        Storage.Relocalize();
     }
-    public void Dispose() { if (_disposed) return; _disposed = true; LocalizationService.Instance.PropertyChanged -= LocalizationChanged; _coordinator.Dispose(); }
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        LocalizationService.Instance.PropertyChanged -= LocalizationChanged;
+        _coordinator.Dispose(waitForCompletion: !_endingWindowsSession);
+    }
     public event PropertyChangedEventHandler? PropertyChanged;
     private bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? name = null) { if (Equals(field, value)) return false; field = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name)); return true; }
     private void OnPropertyChanged([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));

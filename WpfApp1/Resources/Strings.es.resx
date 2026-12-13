@@ -14,7 +14,49 @@
   <data name="SectionCpu" xml:space="preserve"><value>CPU</value></data><data name="SectionGpu" xml:space="preserve"><value>GPU</value></data><data name="SectionRam" xml:space="preserve"><value>RAM</value></data><data name="SectionDriveTemperatures" xml:space="preserve"><value>TEMPERATURAS DE DISCOS</value></data><data name="SectionStorage" xml:space="preserve"><value>ALMACENAMIENTO</value></data><data name="StorageConnectedDrives" xml:space="preserve"><value>Unidades conectadas y salud</value></data><data name="SectionMotherboard" xml:space="preserve"><value>PLACA BASE</value></data><data name="SectionBios" xml:space="preserve"><value>BIOS</value></data><data name="SectionOperatingSystem" xml:space="preserve"><value>SISTEMA OPERATIVO</value></data><data name="SectionBattery" xml:space="preserve"><value>BATERÍA</value></data>
   <data name="SmartctlDeviceReport" xml:space="preserve"><value>INFORME DEL DISPOSITIVO SMARTCTL</value></data><data name="NvmeAttributes" xml:space="preserve"><value>ATRIBUTOS SMART / SALUD NVME</value></data><data name="SataAttributes" xml:space="preserve"><value>ATRIBUTOS SMART SATA</value></data><data name="ColumnModel" xml:space="preserve"><value>Modelo</value></data><data name="ColumnFirmware" xml:space="preserve"><value>Firmware</value></data><data name="ColumnSerial" xml:space="preserve"><value>Serie</value></data><data name="ColumnCapacity" xml:space="preserve"><value>Capacidad</value></data><data name="ColumnProtocol" xml:space="preserve"><value>Protocolo</value></data><data name="ColumnSmartStatus" xml:space="preserve"><value>Estado SMART</value></data><data name="ColumnId" xml:space="preserve"><value>ID</value></data><data name="ColumnAttribute" xml:space="preserve"><value>ATRIBUTO</value></data><data name="ColumnCurrent" xml:space="preserve"><value>ACTUAL</value></data><data name="ColumnThreshold" xml:space="preserve"><value>UMBRAL</value></data><data name="ColumnRaw" xml:space="preserve"><value>CRUDO</value></data><data name="ColumnValue" xml:space="preserve"><value>VALOR</value></data><data name="ColumnWorst" xml:space="preserve"><value>PEOR</value></data><data name="ColumnThresh" xml:space="preserve"><value>UMBRAL</value></data>
   <data name="LabelMin" xml:space="preserve"><value>Mín.</value></data><data name="LabelMax" xml:space="preserve"><value>Máx.</value></data><data name="LabelUsage" xml:space="preserve"><value>Uso</value></data><data name="LabelPower" xml:space="preserve"><value>Potencia</value></data><data name="LabelUsed" xml:space="preserve"><value>Usada</value></data><data name="LabelAvailable" xml:space="preserve"><value>Disponible</value></data><data name="LabelTemperatureShort" xml:space="preserve"><value>Temp.</value></data><data name="LabelInterface" xml:space="preserve"><value>Interfaz</value></data><data name="LabelLifeLeft" xml:space="preserve"><value>Vida restante</value></data><data name="LabelReads" xml:space="preserve"><value>Lecturas</value></data><data name="LabelWrites" xml:space="preserve"><value>Escrituras</value></data><data name="LabelPowerCycles" xml:space="preserve"><value>Ciclos de encendido</value></data><data name="LabelPowerHours" xml:space="preserve"><value>Horas encendida</value></data><data name="LabelHealthStatus" xml:space="preserve"><value>Estado de salud</value></data><data name="LabelTemperature" xml:space="preserve"><value>Temperatura</value></data><data name="LabelLifeRemaining" xml:space="preserve"><value>Vida restante</value></data><data name="LabelTotalHostReads" xml:space="preserve"><value>Lecturas totales del host</value></data><data name="LabelTotalHostWrites" xml:space="preserve"><value>Escrituras totales del host</value></data><data name="LabelReportedErrors" xml:space="preserve"><value>Errores reportados</value></data><data name="LabelClock" xml:space="preserve"><value>Reloj</value></data><data name="LabelCoresThreads" xml:space="preserve"><value>Núcleos/hilos</value></data><data name="LabelCaches" xml:space="preserve"><value>Cachés</value></data><data name="LabelMemoryTotal" xml:space="preserve"><value>Memoria total</value></data><data name="LabelMemoryUsed" xml:space="preserve"><value>Memoria usada</value></data><data name="LabelMemoryFree" xml:space="preserve"><value>Memoria libre</value></data><data name="LabelBus" xml:space="preserve"><value>Bus</value></data>
-  <data name="TrayOpen" xml:space="preserve"><value>Abrir Overseer</value></data><data name="AboutTitle" xml:space="preserve"><value>Acerca de Overseer</value></data><data name="AboutMessage" xml:space="preserve"><value>Versión 1.0.0&#xA;Basado en&#xA;LibreHardwareMonitor&#xA;PawnIO&#xA;.NET 8&#xA;--------------&#xA;Creado por&#xA;&#xA;2026 Alfredo Capella (TechPvnk)&#xA;techpvnk@proton.me&#xA;&#xA;Panamá&#xA;&#xA;Si deseas apoyar el desarrollo:&#xA;https://ko-fi.com/techpvnk</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>Abrir Overseer</value></data><data name="AboutTitle" xml:space="preserve"><value>Acerca de Overseer</value></data>
+  <data name="AboutVersionFormat" xml:space="preserve"><value>Versi&#xF3;n {0}</value></data>
+  <data name="AboutDependencies" xml:space="preserve"><value>Componentes</value></data>
+  <data name="AboutDesktopRole" xml:space="preserve"><value>WPF y Windows Forms</value></data>
+  <data name="AboutSensorsRole" xml:space="preserve"><value>Sensores de hardware</value></data>
+  <data name="AboutServicesRole" xml:space="preserve"><value>Acceso a servicios de Windows</value></data>
+  <data name="AboutPawnIoRole" xml:space="preserve"><value>Acceso al hardware</value></data>
+  <data name="AboutSmartRole" xml:space="preserve"><value>Datos SMART de unidades</value></data>
+  <data name="AboutFpsRole" xml:space="preserve"><value>Monitoreo de FPS</value></data>
+  <data name="AboutStorageRole" xml:space="preserve"><value>Pruebas de almacenamiento</value></data>
+  <data name="AboutCppRole" xml:space="preserve"><value>Entorno de ejecuci&#xF3;n de DiskSpd</value></data>
+  <data name="AboutUnknownVersion" xml:space="preserve"><value>desconocida</value></data>
+  <data name="ColumnAttributeType" xml:space="preserve"><value>TIPO</value></data>
+  <data name="DiskHealthNotVerified" xml:space="preserve"><value>Estado sin verificar</value></data>
+  <data name="DiskSmartFailed" xml:space="preserve"><value>Fall&#xF3; la comprobaci&#xF3;n SMART</value></data>
+  <data name="ReliabilityTitle" xml:space="preserve"><value>CONTADORES DE FIABILIDAD DE WINDOWS</value></data>
+  <data name="ReliabilityPartial" xml:space="preserve"><value>Datos parciales de Windows. No son una evaluaci&#xF3;n del estado SMART.</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>No hay contadores de fiabilidad de Windows para esta unidad.</value></data>
+  <data name="ReliabilityTemperature" xml:space="preserve"><value>Temperatura</value></data>
+  <data name="ReliabilityTemperatureMax" xml:space="preserve"><value>L&#xED;mite de temperatura operativa</value></data>
+  <data name="ReliabilityPowerOnHours" xml:space="preserve"><value>Horas de encendido</value></data>
+  <data name="ReliabilityStartStopCycleCount" xml:space="preserve"><value>Ciclos de arranque/parada</value></data>
+  <data name="ReliabilityStartStopCycleCountMax" xml:space="preserve"><value>L&#xED;mite de ciclos de arranque/parada</value></data>
+  <data name="ReliabilityLoadUnloadCycleCount" xml:space="preserve"><value>Ciclos de carga/descarga</value></data>
+  <data name="ReliabilityLoadUnloadCycleCountMax" xml:space="preserve"><value>L&#xED;mite de ciclos de carga/descarga</value></data>
+  <data name="ReliabilityWear" xml:space="preserve"><value>Desgaste</value></data>
+  <data name="ReliabilityReadErrorsTotal" xml:space="preserve"><value>Errores totales de lectura</value></data>
+  <data name="ReliabilityReadErrorsCorrected" xml:space="preserve"><value>Errores de lectura corregidos</value></data>
+  <data name="ReliabilityReadErrorsUncorrected" xml:space="preserve"><value>Errores de lectura no corregidos</value></data>
+  <data name="ReliabilityWriteErrorsTotal" xml:space="preserve"><value>Errores totales de escritura</value></data>
+  <data name="ReliabilityWriteErrorsCorrected" xml:space="preserve"><value>Errores de escritura corregidos</value></data>
+  <data name="ReliabilityWriteErrorsUncorrected" xml:space="preserve"><value>Errores de escritura no corregidos</value></data>
+  <data name="ReliabilityReadLatencyMax" xml:space="preserve"><value>Latencia m&#xE1;x. de lectura</value></data>
+  <data name="ReliabilityWriteLatencyMax" xml:space="preserve"><value>Latencia m&#xE1;x. de escritura</value></data>
+  <data name="ReliabilityFlushLatencyMax" xml:space="preserve"><value>Latencia m&#xE1;x. de vaciado</value></data>
+  <data name="ReliabilityManufactureDate" xml:space="preserve"><value>Fecha de fabricaci&#xF3;n</value></data>
+  <data name="AboutNotBundled" xml:space="preserve"><value>no incluido</value></data>
+  <data name="AboutCreator" xml:space="preserve"><value>Creado por</value></data>
+  <data name="AboutLocation" xml:space="preserve"><value>Panam&#xE1;</value></data>
+  <data name="AboutSocial" xml:space="preserve"><value>Sigue a TechPvnk</value></data>
+  <data name="AboutKofi" xml:space="preserve"><value>Apoya en Ko-fi</value></data>
+  <data name="AboutClose" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="AboutLinkFailed" xml:space="preserve"><value>Windows no pudo abrir este enlace. Comprueba el navegador o la aplicaci&#xF3;n de correo predeterminados.</value></data>
   <data name="SavePngFilter" xml:space="preserve"><value>Imagen PNG (*.png)|*.png</value></data><data name="SaveCsvFilter" xml:space="preserve"><value>Archivos CSV (*.csv)|*.csv</value></data><data name="SaveTextFilter" xml:space="preserve"><value>Archivos de texto (*.txt)|*.txt</value></data><data name="ExportTitle" xml:space="preserve"><value>Exportación del monitor de hardware Overseer</value></data><data name="ExportedAt" xml:space="preserve"><value>Exportado</value></data><data name="ExportTemperatures" xml:space="preserve"><value>Temperaturas</value></data><data name="ExportDiskHealth" xml:space="preserve"><value>Salud de discos</value></data><data name="ExportSystemInfo" xml:space="preserve"><value>Información del sistema</value></data><data name="SplashInitializing" xml:space="preserve"><value>Iniciando motor de hardware...</value></data><data name="InstallerTitle" xml:space="preserve"><value>Instalar asistente PawnIO</value></data><data name="InstallerChecksum" xml:space="preserve"><value>Estado de suma de comprobación: </value></data><data name="InstallerWarranty" xml:space="preserve"><value>Este programa se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA. Consulta la Licencia Pública General GNU para más detalles.</value></data>
   <data name="InstallerDescription" xml:space="preserve"><value>Se requiere el asistente nativo PawnIO para leer los sensores de temperatura y potencia de la CPU. El instalador se ejecutará con privilegios elevados.</value></data><data name="InstallerCancel" xml:space="preserve"><value>Cancelar</value></data><data name="InstallerInstall" xml:space="preserve"><value>Instalar</value></data>
   <data name="FormatMin" xml:space="preserve"><value>Mín. {0}</value></data>
@@ -53,6 +95,8 @@
   <data name="SidebarDrives" xml:space="preserve"><value>UNIDADES</value></data>
   <data name="SidebarSettings" xml:space="preserve"><value>Configuración de la barra lateral</value></data>
   <data name="SidebarShowMinMax" xml:space="preserve"><value>Mostrar mín./máx.</value></data>
+  <data name="SidebarDisplayFormat" xml:space="preserve"><value>Pantalla {0}</value></data>
+  <data name="SidebarPrimaryDisplay" xml:space="preserve"><value>Principal</value></data>
   <data name="SidebarSelectDrive" xml:space="preserve"><value>Seleccionar unidad</value></data>
   <data name="SidebarClickThrough" xml:space="preserve"><value>Modo clic a través</value></data>
   <data name="SidebarTransparency" xml:space="preserve"><value>Transparencia</value></data>
@@ -92,6 +136,7 @@
   <data name="TestLabStressTool" xml:space="preserve"><value>Prueba de estr&#xE9;s</value></data>
   <data name="TestLabStorage" xml:space="preserve"><value>Almacenamiento</value></data>
   <data name="TestLabStorageBenchmark" xml:space="preserve"><value>Rendimiento de almacenamiento</value></data>
+  <data name="TestLabStorageExitWarning" xml:space="preserve"><value>Hay una prueba de almacenamiento en curso. &#xBF;Detenerla y salir de Overseer?</value></data>
   <data name="TestLabStorageComingSoon" xml:space="preserve"><value>Rendimiento de almacenamiento &#x2014; Pr&#xF3;ximamente</value></data>
   <data name="TestLabCopyResults" xml:space="preserve"><value>Copiar resultados</value></data>
   <data name="TestLabNoResults" xml:space="preserve"><value>A&#xFA;n no hay resultados</value></data>
@@ -129,4 +174,89 @@
   <data name="TestLabSafetyNote" xml:space="preserve"><value>La prueba de estrés aumenta la temperatura, el consumo y la velocidad de los ventiladores.</value></data>
   <data name="TestLabBatteryWarning" xml:space="preserve"><value>La prueba de CPU con batería puede descargarla rápidamente y limitar el rendimiento.</value></data>
   <data name="TestLabPreparing" xml:space="preserve"><value>Preparando</value></data><data name="TestLabWarmingUp" xml:space="preserve"><value>Calentando</value></data><data name="TestLabRunning" xml:space="preserve"><value>En ejecución</value></data><data name="TestLabCompleted" xml:space="preserve"><value>Completado</value></data><data name="TestLabCancelled" xml:space="preserve"><value>Cancelado</value></data><data name="TestLabStopped" xml:space="preserve"><value>Detenido por el usuario</value></data><data name="TestLabStoppedCritical" xml:space="preserve"><value>Detenido — Temperatura crítica</value></data><data name="TestLabError" xml:space="preserve"><value>Error</value></data><data name="TestLabAverage" xml:space="preserve"><value>Promedio</value></data><data name="TestLabPeakTemperature" xml:space="preserve"><value>Temperatura máxima</value></data><data name="TestLabPeakPower" xml:space="preserve"><value>Potencia máxima</value></data><data name="TestLabLastBenchmark" xml:space="preserve"><value>ÚLTIMA PRUEBA DE CPU</value></data><data name="TestLabLastStress" xml:space="preserve"><value>ÚLTIMA PRUEBA DE ESTRÉS</value></data><data name="TestLabResult" xml:space="preserve"><value>Resultado</value></data><data name="TestLabStressWarningTitle" xml:space="preserve"><value>Prueba de estrés de CPU</value></data><data name="TestLabStressWarning" xml:space="preserve"><value>La prueba de estrés genera carga sostenida. Guarda tu trabajo y asegúrate de tener refrigeración adecuada.</value></data><data name="TestLabDontShowAgain" xml:space="preserve"><value>No mostrar esta advertencia otra vez</value></data><data name="TestLabStartTest" xml:space="preserve"><value>Iniciar prueba</value></data><data name="TestLabExitWarning" xml:space="preserve"><value>Hay una prueba de CPU en curso. ¿Detenerla y salir de Overseer?</value></data><data name="TrayStopCpuStress" xml:space="preserve"><value>Detener prueba de estrés</value></data><data name="TestLabCpuStressRunning" xml:space="preserve"><value>ESTRÉS DE CPU EN CURSO</value></data>
+  <data name="CommandLogWindowsGpuTelemetry" xml:space="preserve"><value>Registrar POC de telemetría GPU de Windows</value></data>
+  <data name="StorageDescription" xml:space="preserve"><value>Mide el rendimiento secuencial y aleatorio de la unidad.</value></data>
+  <data name="StorageSelectDrive" xml:space="preserve"><value>Seleccionar unidad</value></data>
+  <data name="StorageChooseVolume" xml:space="preserve"><value>Selecciona el volumen que quieres probar</value></data>
+  <data name="StorageVolume" xml:space="preserve"><value>Volumen</value></data>
+  <data name="StorageVolumeNotLocal" xml:space="preserve"><value>Solo se pueden probar vol&#xFA;menes locales fijos o extra&#xED;bles.</value></data>
+  <data name="StorageVolumeUnavailable" xml:space="preserve"><value>No se puede acceder al volumen o no hay un medio insertado.</value></data>
+  <data name="StorageVolumeReadOnly" xml:space="preserve"><value>El volumen es de solo lectura. La preparaci&#xF3;n requiere una escritura temporal.</value></data>
+  <data name="StorageVolumeFileSystem" xml:space="preserve"><value>Solo se pueden probar vol&#xFA;menes NTFS y ReFS con controles de acceso.</value></data>
+  <data name="StorageVolumeSectorSize" xml:space="preserve"><value>El tama&#xF1;o del sector l&#xF3;gico no es compatible con la prueba.</value></data>
+  <data name="StorageCapacity" xml:space="preserve"><value>Capacidad: {0}</value></data>
+  <data name="StorageFree" xml:space="preserve"><value>Espacio libre: {0}</value></data>
+  <data name="StorageRefresh" xml:space="preserve"><value>Actualizar unidades</value></data>
+  <data name="StorageScanning" xml:space="preserve"><value>Comprobando unidades&#x2026;</value></data>
+  <data name="StorageScanFailed" xml:space="preserve"><value>No se pudieron comprobar las unidades. Actualiza la lista para reintentar.</value></data>
+  <data name="StorageUnavailable" xml:space="preserve"><value>No disponible</value></data>
+  <data name="StorageNoVolumes" xml:space="preserve"><value>No hay vol&#xFA;menes compatibles disponibles.</value></data>
+  <data name="StorageProfile" xml:space="preserve"><value>Perfil de prueba</value></data>
+  <data name="StorageQuick" xml:space="preserve"><value>R&#xE1;pido</value></data>
+  <data name="StorageStandard" xml:space="preserve"><value>Est&#xE1;ndar</value></data>
+  <data name="StorageSize" xml:space="preserve"><value>Tama&#xF1;o de prueba</value></data>
+  <data name="StorageRuns" xml:space="preserve"><value>Pasadas</value></data>
+  <data name="StorageMode" xml:space="preserve"><value>Modo</value></data>
+  <data name="StorageRead" xml:space="preserve"><value>Lectura</value></data>
+  <data name="StorageWrite" xml:space="preserve"><value>Escritura</value></data>
+  <data name="StorageBoth" xml:space="preserve"><value>Ambos</value></data>
+  <data name="StorageSpaceNote" xml:space="preserve"><value>Archivo temporal de prueba: {0}. El volumen tambi&#xE9;n debe tener una reserva de 256 MiB.</value></data>
+  <data name="StorageSafetyNote" xml:space="preserve"><value>Overseer usa su propio archivo temporal en el volumen seleccionado. Las pruebas de lectura tambi&#xE9;n requieren una escritura inicial para prepararlo.</value></data>
+  <data name="StorageAdvanced" xml:space="preserve"><value>Detalles avanzados</value></data>
+  <data name="StorageMethod" xml:space="preserve"><value>Por pasada: {0} s de calentamiento y {1} s de medici&#xF3;n. La tabla muestra la mediana de todas las pasadas solicitadas. Q = solicitudes en cola, T = hilos de trabajo.</value></data>
+  <data name="StorageStartAll" xml:space="preserve"><value>Iniciar todas las pruebas</value></data>
+  <data name="StorageResults" xml:space="preserve"><value>Resultados</value></data>
+  <data name="StorageWorkload" xml:space="preserve"><value>Prueba</value></data>
+  <data name="StorageReadSpeed" xml:space="preserve"><value>Lectura MB/s</value></data>
+  <data name="StorageWriteSpeed" xml:space="preserve"><value>Escritura MB/s</value></data>
+  <data name="StorageSeq8" xml:space="preserve"><value>Transferencias secuenciales de 1 MiB, hasta ocho solicitudes en cola y un hilo.</value></data>
+  <data name="StorageSeq1" xml:space="preserve"><value>Transferencias secuenciales de 1 MiB, una solicitud en cola y un hilo.</value></data>
+  <data name="StorageRnd32" xml:space="preserve"><value>Transferencias aleatorias de 4 KiB, hasta 32 solicitudes en cola y un hilo.</value></data>
+  <data name="StorageRnd1" xml:space="preserve"><value>Transferencias aleatorias de 4 KiB, una solicitud en cola y un hilo.</value></data>
+  <data name="StoragePreparingFile" xml:space="preserve"><value>Preparando archivo de prueba</value></data>
+  <data name="StorageWarmingUp" xml:space="preserve"><value>Calentando</value></data>
+  <data name="StorageSequentialRead" xml:space="preserve"><value>Ejecutando lectura secuencial</value></data>
+  <data name="StorageSequentialWrite" xml:space="preserve"><value>Ejecutando escritura secuencial</value></data>
+  <data name="StorageRandomRead" xml:space="preserve"><value>Ejecutando lectura aleatoria</value></data>
+  <data name="StorageRandomWrite" xml:space="preserve"><value>Ejecutando escritura aleatoria</value></data>
+  <data name="StorageFinalizing" xml:space="preserve"><value>Recopilando lecturas finales</value></data>
+  <data name="StorageProgressDetail" xml:space="preserve"><value>{0} &#xB7; Pasada {1}/{2} &#xB7; {3}</value></data>
+  <data name="StorageOtherTest" xml:space="preserve"><value>Prueba activa: {0}.</value></data>
+  <data name="StorageWarningTitle" xml:space="preserve"><value>Advertencia de la prueba de almacenamiento</value></data>
+  <data name="StorageReadConfirmation" xml:space="preserve"><value>Destino: {0}&#xA;&#xA;Overseer escribir&#xE1; un archivo temporal de {1} antes de medir la velocidad de lectura. La prueba solo escribe en este archivo propio de Overseer.&#xA;&#xA;La actividad sostenida puede ralentizar otras aplicaciones y aumentar la temperatura de la unidad. Guarda el trabajo importante antes de continuar.&#xA;&#xA;&#xBF;Iniciar la prueba?</value></data>
+  <data name="StorageWriteConfirmation" xml:space="preserve"><value>Destino: {0}&#xA;&#xA;Overseer crear&#xE1; un archivo temporal de {1} y solo escribir&#xE1; en ese archivo propio. La escritura sostenida consume parte de la vida &#xFA;til de escritura de un SSD y puede ralentizar otras aplicaciones o aumentar la temperatura de la unidad.&#xA;&#xA;Guarda el trabajo importante antes de continuar.&#xA;&#xA;&#xBF;Iniciar la prueba?</value></data>
+  <data name="StorageTemperature" xml:space="preserve"><value>Temperatura: {0}</value></data>
+  <data name="StorageHealth" xml:space="preserve"><value>Estado SMART: {0}</value></data>
+  <data name="StorageSmartPassed" xml:space="preserve"><value>Correcto</value></data>
+  <data name="StorageSmartFailed" xml:space="preserve"><value>Con fallos</value></data>
+  <data name="StorageMonitoring" xml:space="preserve"><value>Monitoreo</value></data>
+  <data name="StorageStartTemperature" xml:space="preserve"><value>Inicial: {0}</value></data>
+  <data name="StorageLiveTemperature" xml:space="preserve"><value>Actual: {0}</value></data>
+  <data name="StoragePeakTemperature" xml:space="preserve"><value>M&#xE1;xima observada: {0}</value></data>
+  <data name="StorageEndTemperature" xml:space="preserve"><value>Final: {0}</value></data>
+  <data name="StorageLastRun" xml:space="preserve"><value>&#xDA;ltima prueba</value></data>
+  <data name="StorageBenchmarkVersion" xml:space="preserve"><value>Versi&#xF3;n de la prueba</value></data>
+  <data name="StorageDiskSpdVersion" xml:space="preserve"><value>Versi&#xF3;n de DiskSpd</value></data>
+  <data name="StorageDate" xml:space="preserve"><value>Fecha y hora</value></data>
+  <data name="StorageInsufficientSpace" xml:space="preserve"><value>Esta configuraci&#xF3;n requiere al menos {0} libres. Reduce el tama&#xF1;o de prueba o elige otro volumen.</value></data>
+  <data name="StorageHelperUnavailable" xml:space="preserve"><value>Esta compilaci&#xF3;n no tiene un ejecutable aprobado de DiskSpd. Las pruebas de almacenamiento no est&#xE1;n disponibles.</value></data>
+  <data name="StorageCopyFailed" xml:space="preserve"><value>No se pudieron copiar los resultados. Int&#xE9;ntalo de nuevo en un momento.</value></data>
+  <data name="StorageFailureInvalidRequest" xml:space="preserve"><value>Se rechaz&#xF3; la configuraci&#xF3;n de la prueba. Revisa las opciones seleccionadas.</value></data>
+  <data name="StorageFailureHelperUnavailable" xml:space="preserve"><value>No se pudo verificar el ejecutable aprobado de DiskSpd. No se prepar&#xF3; un archivo de prueba.</value></data>
+  <data name="StorageFailureVolumeUnavailable" xml:space="preserve"><value>El volumen seleccionado cambi&#xF3; o dej&#xF3; de estar disponible. Actualiza las unidades y vuelve a seleccionarlo.</value></data>
+  <data name="StorageFailureRecovery" xml:space="preserve"><value>No se pudo recuperar autom&#xE1;ticamente un archivo temporal de una prueba anterior.</value></data>
+  <data name="StorageFailureFilePreparation" xml:space="preserve"><value>Overseer no pudo preparar de forma segura el archivo temporal en el volumen seleccionado.</value></data>
+  <data name="StorageFailureProcessExit" xml:space="preserve"><value>DiskSpd no pudo completar una pasada.</value></data>
+  <data name="StorageFailureTimeout" xml:space="preserve"><value>Una pasada de DiskSpd super&#xF3; su l&#xED;mite de tiempo.</value></data>
+  <data name="StorageFailureInvalidResult" xml:space="preserve"><value>DiskSpd devolvi&#xF3; resultados incoherentes. Se descart&#xF3; la pasada afectada.</value></data>
+  <data name="StorageFailureProcessTermination" xml:space="preserve"><value>Overseer no pudo confirmar que DiskSpd se detuviera. Los archivos temporales se conservaron para la recuperaci&#xF3;n.</value></data>
+  <data name="StorageFailureAccessDenied" xml:space="preserve"><value>Windows deneg&#xF3; el acceso. Comprueba los permisos de la unidad o el software de seguridad antes de reintentar.</value></data>
+  <data name="StorageFailureFileInUse" xml:space="preserve"><value>El archivo de prueba est&#xE1; bloqueado. Espera a que el otro software lo libere y vuelve a intentarlo.</value></data>
+  <data name="StorageFailureDeviceIo" xml:space="preserve"><value>Windows notific&#xF3; un error de E/S. Comprueba la conexi&#xF3;n y los registros de almacenamiento de Windows antes de reintentar.</value></data>
+  <data name="StoragePassFailure" xml:space="preserve"><value>{0} / {1}, pasada {2}: {3}</value></data>
+  <data name="StorageWindowsError" xml:space="preserve"><value>Error de Windows: {0}.</value></data>
+  <data name="StorageHelperExitCode" xml:space="preserve"><value>C&#xF3;digo de salida de DiskSpd: {0}.</value></data>
+  <data name="StorageFailureCleanup" xml:space="preserve"><value>No se pudo eliminar el archivo temporal. Overseer puede volver a intentar la limpieza en el mismo volumen.</value></data>
+  <data name="StorageFailureUnexpected" xml:space="preserve"><value>Ocurri&#xF3; un error inesperado durante la prueba.</value></data>
+  <data name="StorageFailureInsufficientSpace" xml:space="preserve"><value>El volumen seleccionado no tiene espacio para el archivo y la reserva. Libera espacio o reduce el tama&#xF1;o de la prueba.</value></data>
 </root>

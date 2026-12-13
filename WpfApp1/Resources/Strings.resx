@@ -14,7 +14,49 @@
   <data name="SectionCpu" xml:space="preserve"><value>CPU</value></data><data name="SectionGpu" xml:space="preserve"><value>GPU</value></data><data name="SectionRam" xml:space="preserve"><value>RAM</value></data><data name="SectionDriveTemperatures" xml:space="preserve"><value>DRIVE TEMPERATURES</value></data><data name="SectionStorage" xml:space="preserve"><value>STORAGE</value></data><data name="StorageConnectedDrives" xml:space="preserve"><value>Connected Drives &amp; Health</value></data><data name="SectionMotherboard" xml:space="preserve"><value>MOTHERBOARD</value></data><data name="SectionBios" xml:space="preserve"><value>BIOS</value></data><data name="SectionOperatingSystem" xml:space="preserve"><value>OPERATING SYSTEM</value></data><data name="SectionBattery" xml:space="preserve"><value>BATTERY</value></data>
   <data name="SmartctlDeviceReport" xml:space="preserve"><value>SMARTCTL DEVICE REPORT</value></data><data name="NvmeAttributes" xml:space="preserve"><value>NVME SMART / HEALTH ATTRIBUTES</value></data><data name="SataAttributes" xml:space="preserve"><value>SATA SMART ATTRIBUTES</value></data><data name="ColumnModel" xml:space="preserve"><value>Model</value></data><data name="ColumnFirmware" xml:space="preserve"><value>Firmware</value></data><data name="ColumnSerial" xml:space="preserve"><value>Serial</value></data><data name="ColumnCapacity" xml:space="preserve"><value>Capacity</value></data><data name="ColumnProtocol" xml:space="preserve"><value>Protocol</value></data><data name="ColumnSmartStatus" xml:space="preserve"><value>SMART status</value></data><data name="ColumnId" xml:space="preserve"><value>ID</value></data><data name="ColumnAttribute" xml:space="preserve"><value>ATTRIBUTE</value></data><data name="ColumnCurrent" xml:space="preserve"><value>CURRENT</value></data><data name="ColumnThreshold" xml:space="preserve"><value>THRESHOLD</value></data><data name="ColumnRaw" xml:space="preserve"><value>RAW</value></data><data name="ColumnValue" xml:space="preserve"><value>VALUE</value></data><data name="ColumnWorst" xml:space="preserve"><value>WORST</value></data><data name="ColumnThresh" xml:space="preserve"><value>THRESH</value></data>
   <data name="LabelMin" xml:space="preserve"><value>Min</value></data><data name="LabelMax" xml:space="preserve"><value>Max</value></data><data name="LabelUsage" xml:space="preserve"><value>Usage</value></data><data name="LabelPower" xml:space="preserve"><value>Power</value></data><data name="LabelUsed" xml:space="preserve"><value>Used</value></data><data name="LabelAvailable" xml:space="preserve"><value>Available</value></data><data name="LabelTemperatureShort" xml:space="preserve"><value>Temp</value></data><data name="LabelInterface" xml:space="preserve"><value>Interface</value></data><data name="LabelLifeLeft" xml:space="preserve"><value>Life Left</value></data><data name="LabelReads" xml:space="preserve"><value>Reads</value></data><data name="LabelWrites" xml:space="preserve"><value>Writes</value></data><data name="LabelPowerCycles" xml:space="preserve"><value>Power Cycles</value></data><data name="LabelPowerHours" xml:space="preserve"><value>Power Hours</value></data><data name="LabelHealthStatus" xml:space="preserve"><value>Health status</value></data><data name="LabelTemperature" xml:space="preserve"><value>Temperature</value></data><data name="LabelLifeRemaining" xml:space="preserve"><value>Life remaining</value></data><data name="LabelTotalHostReads" xml:space="preserve"><value>Total host reads</value></data><data name="LabelTotalHostWrites" xml:space="preserve"><value>Total host writes</value></data><data name="LabelReportedErrors" xml:space="preserve"><value>Reported errors</value></data><data name="LabelClock" xml:space="preserve"><value>Clock</value></data><data name="LabelCoresThreads" xml:space="preserve"><value>Cores/Threads</value></data><data name="LabelCaches" xml:space="preserve"><value>Caches</value></data><data name="LabelMemoryTotal" xml:space="preserve"><value>Memory Total</value></data><data name="LabelMemoryUsed" xml:space="preserve"><value>Memory Used</value></data><data name="LabelMemoryFree" xml:space="preserve"><value>Memory Free</value></data><data name="LabelBus" xml:space="preserve"><value>Bus</value></data>
-  <data name="TrayOpen" xml:space="preserve"><value>Open Overseer</value></data><data name="AboutTitle" xml:space="preserve"><value>About Overseer</value></data><data name="AboutMessage" xml:space="preserve"><value>Version 1.0.0&#xA;Built on&#xA;LibreHardwareMonitor&#xA;PawnIO&#xA;.NET 8&#xA;--------------&#xA;Created by&#xA;&#xA;2026 Alfredo Capella (TechPvnk)&#xA;techpvnk@proton.me&#xA;&#xA;Panama&#xA;&#xA;If you would like to support development:&#xA;https://ko-fi.com/techpvnk</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>Open Overseer</value></data><data name="AboutTitle" xml:space="preserve"><value>About Overseer</value></data>
+  <data name="AboutVersionFormat" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="AboutDependencies" xml:space="preserve"><value>Components</value></data>
+  <data name="AboutDesktopRole" xml:space="preserve"><value>WPF and Windows Forms</value></data>
+  <data name="AboutSensorsRole" xml:space="preserve"><value>Hardware sensors</value></data>
+  <data name="AboutServicesRole" xml:space="preserve"><value>Windows service access</value></data>
+  <data name="AboutPawnIoRole" xml:space="preserve"><value>Hardware access</value></data>
+  <data name="AboutSmartRole" xml:space="preserve"><value>Drive SMART data</value></data>
+  <data name="AboutFpsRole" xml:space="preserve"><value>FPS monitoring</value></data>
+  <data name="AboutStorageRole" xml:space="preserve"><value>Storage Benchmark</value></data>
+  <data name="AboutCppRole" xml:space="preserve"><value>DiskSpd runtime</value></data>
+  <data name="AboutUnknownVersion" xml:space="preserve"><value>unknown</value></data>
+  <data name="ColumnAttributeType" xml:space="preserve"><value>TYPE</value></data>
+  <data name="DiskHealthNotVerified" xml:space="preserve"><value>Health not verified</value></data>
+  <data name="DiskSmartFailed" xml:space="preserve"><value>SMART health check failed</value></data>
+  <data name="ReliabilityTitle" xml:space="preserve"><value>WINDOWS RELIABILITY COUNTERS</value></data>
+  <data name="ReliabilityPartial" xml:space="preserve"><value>Partial data from Windows. Not a SMART health assessment.</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>No Windows reliability counters available for this drive.</value></data>
+  <data name="ReliabilityTemperature" xml:space="preserve"><value>Temperature</value></data>
+  <data name="ReliabilityTemperatureMax" xml:space="preserve"><value>Operating temperature limit</value></data>
+  <data name="ReliabilityPowerOnHours" xml:space="preserve"><value>Power-on hours</value></data>
+  <data name="ReliabilityStartStopCycleCount" xml:space="preserve"><value>Start/stop cycles</value></data>
+  <data name="ReliabilityStartStopCycleCountMax" xml:space="preserve"><value>Rated start/stop cycles</value></data>
+  <data name="ReliabilityLoadUnloadCycleCount" xml:space="preserve"><value>Load/unload cycles</value></data>
+  <data name="ReliabilityLoadUnloadCycleCountMax" xml:space="preserve"><value>Rated load/unload cycles</value></data>
+  <data name="ReliabilityWear" xml:space="preserve"><value>Wear used</value></data>
+  <data name="ReliabilityReadErrorsTotal" xml:space="preserve"><value>Total read errors</value></data>
+  <data name="ReliabilityReadErrorsCorrected" xml:space="preserve"><value>Corrected read errors</value></data>
+  <data name="ReliabilityReadErrorsUncorrected" xml:space="preserve"><value>Uncorrected read errors</value></data>
+  <data name="ReliabilityWriteErrorsTotal" xml:space="preserve"><value>Total write errors</value></data>
+  <data name="ReliabilityWriteErrorsCorrected" xml:space="preserve"><value>Corrected write errors</value></data>
+  <data name="ReliabilityWriteErrorsUncorrected" xml:space="preserve"><value>Uncorrected write errors</value></data>
+  <data name="ReliabilityReadLatencyMax" xml:space="preserve"><value>Max. read latency</value></data>
+  <data name="ReliabilityWriteLatencyMax" xml:space="preserve"><value>Max. write latency</value></data>
+  <data name="ReliabilityFlushLatencyMax" xml:space="preserve"><value>Max. flush latency</value></data>
+  <data name="ReliabilityManufactureDate" xml:space="preserve"><value>Manufacture date</value></data>
+  <data name="AboutNotBundled" xml:space="preserve"><value>not bundled</value></data>
+  <data name="AboutCreator" xml:space="preserve"><value>Created by</value></data>
+  <data name="AboutLocation" xml:space="preserve"><value>Panama</value></data>
+  <data name="AboutSocial" xml:space="preserve"><value>Follow TechPvnk</value></data>
+  <data name="AboutKofi" xml:space="preserve"><value>Support on Ko-fi</value></data>
+  <data name="AboutClose" xml:space="preserve"><value>Close</value></data>
+  <data name="AboutLinkFailed" xml:space="preserve"><value>Windows could not open this link. Check your default browser or mail app.</value></data>
   <data name="SavePngFilter" xml:space="preserve"><value>PNG image (*.png)|*.png</value></data><data name="SaveCsvFilter" xml:space="preserve"><value>CSV files (*.csv)|*.csv</value></data><data name="SaveTextFilter" xml:space="preserve"><value>Text files (*.txt)|*.txt</value></data><data name="ExportTitle" xml:space="preserve"><value>Overseer Hardware Monitor Export</value></data><data name="ExportedAt" xml:space="preserve"><value>Exported</value></data><data name="ExportTemperatures" xml:space="preserve"><value>Temperatures</value></data><data name="ExportDiskHealth" xml:space="preserve"><value>Disk Health</value></data><data name="ExportSystemInfo" xml:space="preserve"><value>System Info</value></data><data name="SplashInitializing" xml:space="preserve"><value>Initializing hardware engine...</value></data><data name="InstallerTitle" xml:space="preserve"><value>Install PawnIO Helper</value></data><data name="InstallerChecksum" xml:space="preserve"><value>Checksum status: </value></data><data name="InstallerWarranty" xml:space="preserve"><value>This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY. See the GNU General Public License for more details.</value></data>
   <data name="InstallerDescription" xml:space="preserve"><value>PawnIO native helper required to read CPU temperature and power sensors. The installer will run elevated.</value></data><data name="InstallerCancel" xml:space="preserve"><value>Cancel</value></data><data name="InstallerInstall" xml:space="preserve"><value>Install</value></data>
   <data name="FormatMin" xml:space="preserve"><value>Min {0}</value></data>
@@ -53,6 +95,8 @@
   <data name="SidebarDrives" xml:space="preserve"><value>DRIVES</value></data>
   <data name="SidebarSettings" xml:space="preserve"><value>Sidebar settings</value></data>
   <data name="SidebarShowMinMax" xml:space="preserve"><value>Show Min/Max</value></data>
+  <data name="SidebarDisplayFormat" xml:space="preserve"><value>Display {0}</value></data>
+  <data name="SidebarPrimaryDisplay" xml:space="preserve"><value>Primary</value></data>
   <data name="SidebarSelectDrive" xml:space="preserve"><value>Select drive</value></data>
   <data name="SidebarClickThrough" xml:space="preserve"><value>Click-through mode</value></data>
   <data name="SidebarTransparency" xml:space="preserve"><value>Transparency</value></data>
@@ -92,6 +136,7 @@
   <data name="TestLabStressTool" xml:space="preserve"><value>Stress Test</value></data>
   <data name="TestLabStorage" xml:space="preserve"><value>Storage</value></data>
   <data name="TestLabStorageBenchmark" xml:space="preserve"><value>Storage Benchmark</value></data>
+  <data name="TestLabStorageExitWarning" xml:space="preserve"><value>A storage benchmark is running. Stop the benchmark and exit Overseer?</value></data>
   <data name="TestLabStorageComingSoon" xml:space="preserve"><value>Storage Benchmark &#x2014; Coming Soon</value></data>
   <data name="TestLabCopyResults" xml:space="preserve"><value>Copy Results</value></data>
   <data name="TestLabNoResults" xml:space="preserve"><value>No results yet</value></data>
@@ -149,4 +194,89 @@
   <data name="TestLabExitWarning" xml:space="preserve"><value>A CPU test is currently running. Stop the test and exit Overseer?</value></data>
   <data name="TrayStopCpuStress" xml:space="preserve"><value>Stop CPU Stress Test</value></data>
   <data name="TestLabCpuStressRunning" xml:space="preserve"><value>CPU STRESS RUNNING</value></data>
+  <data name="CommandLogWindowsGpuTelemetry" xml:space="preserve"><value>Log Windows GPU telemetry POC</value></data>
+  <data name="StorageDescription" xml:space="preserve"><value>Measure sequential and random drive performance.</value></data>
+  <data name="StorageSelectDrive" xml:space="preserve"><value>Select Drive</value></data>
+  <data name="StorageChooseVolume" xml:space="preserve"><value>Select the volume to benchmark</value></data>
+  <data name="StorageVolume" xml:space="preserve"><value>Volume</value></data>
+  <data name="StorageVolumeNotLocal" xml:space="preserve"><value>Only local fixed or removable volumes can be tested.</value></data>
+  <data name="StorageVolumeUnavailable" xml:space="preserve"><value>This volume is not accessible or has no media.</value></data>
+  <data name="StorageVolumeReadOnly" xml:space="preserve"><value>This volume is read-only. Preparation requires a temporary write.</value></data>
+  <data name="StorageVolumeFileSystem" xml:space="preserve"><value>Only NTFS and ReFS volumes with access controls can be tested.</value></data>
+  <data name="StorageVolumeSectorSize" xml:space="preserve"><value>The logical sector size is incompatible with the benchmark.</value></data>
+  <data name="StorageCapacity" xml:space="preserve"><value>Capacity: {0}</value></data>
+  <data name="StorageFree" xml:space="preserve"><value>Free space: {0}</value></data>
+  <data name="StorageRefresh" xml:space="preserve"><value>Refresh Drives</value></data>
+  <data name="StorageScanning" xml:space="preserve"><value>Checking drives&#x2026;</value></data>
+  <data name="StorageScanFailed" xml:space="preserve"><value>Drives could not be checked. Refresh drives to try again.</value></data>
+  <data name="StorageUnavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="StorageNoVolumes" xml:space="preserve"><value>No supported volumes are available.</value></data>
+  <data name="StorageProfile" xml:space="preserve"><value>Test Profile</value></data>
+  <data name="StorageQuick" xml:space="preserve"><value>Quick</value></data>
+  <data name="StorageStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="StorageSize" xml:space="preserve"><value>Test Size</value></data>
+  <data name="StorageRuns" xml:space="preserve"><value>Runs</value></data>
+  <data name="StorageMode" xml:space="preserve"><value>Mode</value></data>
+  <data name="StorageRead" xml:space="preserve"><value>Read</value></data>
+  <data name="StorageWrite" xml:space="preserve"><value>Write</value></data>
+  <data name="StorageBoth" xml:space="preserve"><value>Both</value></data>
+  <data name="StorageSpaceNote" xml:space="preserve"><value>Temporary test file: {0}. The volume must also have a 256 MiB reserve.</value></data>
+  <data name="StorageSafetyNote" xml:space="preserve"><value>Overseer uses its own temporary file on the selected volume. Read tests also require an initial write to prepare it.</value></data>
+  <data name="StorageAdvanced" xml:space="preserve"><value>Advanced Details</value></data>
+  <data name="StorageMethod" xml:space="preserve"><value>Per pass: {0} s warm-up and {1} s measured. The grid shows the median of all requested passes. Q = queued requests, T = worker threads.</value></data>
+  <data name="StorageStartAll" xml:space="preserve"><value>Start All Tests</value></data>
+  <data name="StorageResults" xml:space="preserve"><value>Results</value></data>
+  <data name="StorageWorkload" xml:space="preserve"><value>Test</value></data>
+  <data name="StorageReadSpeed" xml:space="preserve"><value>Read MB/s</value></data>
+  <data name="StorageWriteSpeed" xml:space="preserve"><value>Write MB/s</value></data>
+  <data name="StorageSeq8" xml:space="preserve"><value>Sequential 1 MiB transfers, up to eight queued requests, one thread.</value></data>
+  <data name="StorageSeq1" xml:space="preserve"><value>Sequential 1 MiB transfers, one queued request, one thread.</value></data>
+  <data name="StorageRnd32" xml:space="preserve"><value>Random 4 KiB transfers, up to 32 queued requests, one thread.</value></data>
+  <data name="StorageRnd1" xml:space="preserve"><value>Random 4 KiB transfers, one queued request, one thread.</value></data>
+  <data name="StoragePreparingFile" xml:space="preserve"><value>Preparing Test File</value></data>
+  <data name="StorageWarmingUp" xml:space="preserve"><value>Warming Up</value></data>
+  <data name="StorageSequentialRead" xml:space="preserve"><value>Running Sequential Read</value></data>
+  <data name="StorageSequentialWrite" xml:space="preserve"><value>Running Sequential Write</value></data>
+  <data name="StorageRandomRead" xml:space="preserve"><value>Running Random Read</value></data>
+  <data name="StorageRandomWrite" xml:space="preserve"><value>Running Random Write</value></data>
+  <data name="StorageFinalizing" xml:space="preserve"><value>Collecting Final Readings</value></data>
+  <data name="StorageProgressDetail" xml:space="preserve"><value>{0} &#xB7; Pass {1}/{2} &#xB7; {3}</value></data>
+  <data name="StorageOtherTest" xml:space="preserve"><value>Active test: {0}.</value></data>
+  <data name="StorageWarningTitle" xml:space="preserve"><value>Storage Benchmark Safety Warning</value></data>
+  <data name="StorageReadConfirmation" xml:space="preserve"><value>Target: {0}&#xA;&#xA;Overseer will write a {1} temporary file before measuring read speed. The benchmark writes only to this Overseer-owned file.&#xA;&#xA;Sustained storage activity may slow other apps and raise drive temperature. Save important work before continuing.&#xA;&#xA;Start the benchmark?</value></data>
+  <data name="StorageWriteConfirmation" xml:space="preserve"><value>Target: {0}&#xA;&#xA;Overseer will create a {1} temporary file and write only to this Overseer-owned file. Sustained writes consume some SSD write endurance and may slow other apps or raise drive temperature.&#xA;&#xA;Save important work before continuing.&#xA;&#xA;Start the benchmark?</value></data>
+  <data name="StorageTemperature" xml:space="preserve"><value>Temperature: {0}</value></data>
+  <data name="StorageHealth" xml:space="preserve"><value>SMART health: {0}</value></data>
+  <data name="StorageSmartPassed" xml:space="preserve"><value>Passed</value></data>
+  <data name="StorageSmartFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="StorageMonitoring" xml:space="preserve"><value>Monitoring</value></data>
+  <data name="StorageStartTemperature" xml:space="preserve"><value>Start: {0}</value></data>
+  <data name="StorageLiveTemperature" xml:space="preserve"><value>Current: {0}</value></data>
+  <data name="StoragePeakTemperature" xml:space="preserve"><value>Peak observed: {0}</value></data>
+  <data name="StorageEndTemperature" xml:space="preserve"><value>End: {0}</value></data>
+  <data name="StorageLastRun" xml:space="preserve"><value>Last Run</value></data>
+  <data name="StorageBenchmarkVersion" xml:space="preserve"><value>Benchmark Version</value></data>
+  <data name="StorageDiskSpdVersion" xml:space="preserve"><value>DiskSpd Version</value></data>
+  <data name="StorageDate" xml:space="preserve"><value>Date / Time</value></data>
+  <data name="StorageInsufficientSpace" xml:space="preserve"><value>This configuration requires at least {0} free. Reduce the test size or choose another volume.</value></data>
+  <data name="StorageHelperUnavailable" xml:space="preserve"><value>This build does not have an approved DiskSpd helper. Storage tests are unavailable.</value></data>
+  <data name="StorageCopyFailed" xml:space="preserve"><value>Couldn't copy the results. Try again in a moment.</value></data>
+  <data name="StorageFailureInvalidRequest" xml:space="preserve"><value>The benchmark settings were rejected. Review the selected configuration.</value></data>
+  <data name="StorageFailureHelperUnavailable" xml:space="preserve"><value>The approved DiskSpd helper could not be verified. No test file was prepared.</value></data>
+  <data name="StorageFailureVolumeUnavailable" xml:space="preserve"><value>The selected volume changed or became unavailable. Refresh drives and reselect it.</value></data>
+  <data name="StorageFailureRecovery" xml:space="preserve"><value>A previous temporary test file could not be recovered automatically.</value></data>
+  <data name="StorageFailureFilePreparation" xml:space="preserve"><value>Overseer could not safely prepare the temporary test file on the selected volume.</value></data>
+  <data name="StorageFailureProcessExit" xml:space="preserve"><value>DiskSpd could not complete a pass.</value></data>
+  <data name="StorageFailureTimeout" xml:space="preserve"><value>A DiskSpd pass exceeded its time limit.</value></data>
+  <data name="StorageFailureInvalidResult" xml:space="preserve"><value>DiskSpd returned inconsistent results. The affected pass was discarded.</value></data>
+  <data name="StorageFailureProcessTermination" xml:space="preserve"><value>Overseer could not confirm that DiskSpd stopped. Temporary files were left for recovery.</value></data>
+  <data name="StorageFailureAccessDenied" xml:space="preserve"><value>Windows denied access. Check the disk permissions or security software before retrying.</value></data>
+  <data name="StorageFailureFileInUse" xml:space="preserve"><value>The benchmark file is locked. Wait for other software to release it and retry.</value></data>
+  <data name="StorageFailureDeviceIo" xml:space="preserve"><value>Windows reported a drive I/O error. Check the connection and Windows storage logs before retrying.</value></data>
+  <data name="StoragePassFailure" xml:space="preserve"><value>{0} / {1}, pass {2}: {3}</value></data>
+  <data name="StorageWindowsError" xml:space="preserve"><value>Windows error: {0}.</value></data>
+  <data name="StorageHelperExitCode" xml:space="preserve"><value>DiskSpd exit code: {0}.</value></data>
+  <data name="StorageFailureCleanup" xml:space="preserve"><value>The temporary test file could not be cleaned up. Overseer can retry cleanup on the same volume.</value></data>
+  <data name="StorageFailureUnexpected" xml:space="preserve"><value>The benchmark encountered an unexpected error.</value></data>
+  <data name="StorageFailureInsufficientSpace" xml:space="preserve"><value>The selected volume ran out of space for the test file and reserve. Free space or reduce the test size.</value></data>
 </root>

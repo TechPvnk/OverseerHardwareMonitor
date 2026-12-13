@@ -1,0 +1,24 @@
+<!-- Fields retained from the Phase 2 read probe, with the local path replaced. -->
+<Results>
+  <System><Tool><Version>2.3.0</Version></Tool></System>
+  <Profile>
+    <TimeSpans><TimeSpan>
+      <Duration>2</Duration><Warmup>0</Warmup><Cooldown>0</Cooldown>
+      <Targets><Target>
+        <Path>\\?\Volume{00000000-0000-0000-0000-000000000000}\Overseer-Storage-fixture\benchmark.bin</Path>
+        <BlockSize>1048576</BlockSize><RequestCount>1</RequestCount><StrideSize>1048576</StrideSize>
+        <ThreadsPerFile>1</ThreadsPerFile><WriteRatio>0</WriteRatio><DisableOSCache>true</DisableOSCache>
+      </Target></Targets>
+    </TimeSpan></TimeSpans>
+  </Profile>
+  <TimeSpan>
+    <TestTimeSeconds>2.00</TestTimeSeconds>
+    <Latency><AverageReadMilliseconds>2.008</AverageReadMilliseconds></Latency>
+    <Thread><Target>
+      <Path>\\?\Volume{00000000-0000-0000-0000-000000000000}\Overseer-Storage-fixture\benchmark.bin</Path>
+      <FileSize>16777216</FileSize>
+      <ReadBytes>1041235968</ReadBytes><ReadCount>993</ReadCount>
+      <WriteBytes>0</WriteBytes><WriteCount>0</WriteCount>
+    </Target></Thread>
+  </TimeSpan>
+</Results>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Overseer.StorageBenchmarkPoc</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Overseer.Services.Testing"/>
+    <Compile Include="..\..\WpfApp1\Services\Testing\Storage*.cs"/>
+    <Compile Include="..\..\WpfApp1\Services\Testing\DiskSpd*.cs"/>
+    <Compile Include="..\..\WpfApp1\Services\Testing\CpuTesting.cs;..\..\WpfApp1\Services\SmartctlService.cs"/>
+    <Using Include="Overseer.Services"/>
+    <None Update="fixtures\*.xml" CopyToOutputDirectory="PreserveNewest"/>
+    <None Update="artifacts\DiskSpd\diskspd.exe;artifacts\DiskSpd\EULA"
+          Link="ThirdParty\DiskSpd\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

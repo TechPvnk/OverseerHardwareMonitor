@@ -277,7 +277,7 @@
                     </ToggleButton>
                     <Button x:Name="SidebarSettingsButton" Grid.Column="2" Style="{StaticResource SidebarIconButtonStyle}" Content="..." FontFamily="{StaticResource DisplayFont}" FontSize="17" ToolTip="{services:Loc SidebarSettings}" Click="SidebarSettingsButton_Click">
                         <Button.ContextMenu>
-                            <ContextMenu Style="{StaticResource SidebarContextMenuStyle}" ItemContainerStyle="{StaticResource SidebarContextMenuItemStyle}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <ContextMenu Style="{StaticResource SidebarContextMenuStyle}" ItemContainerStyle="{StaticResource SidebarContextMenuItemStyle}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Opened="SidebarContextMenu_Opened">
                                 <MenuItem Header="{services:Loc SidebarShowMinMax}" IsCheckable="True" IsChecked="{Binding ShowMinMax, Mode=TwoWay}"/>
                                 <MenuItem Header="{services:Loc SidebarClickThrough}" IsCheckable="True" IsChecked="{Binding IsClickThrough, Mode=TwoWay}"/>
                                 <MenuItem Header="{services:Loc SectionFps}" IsCheckable="True" IsChecked="{Binding ShowFps, Mode=TwoWay}"/>

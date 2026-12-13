@@ -3,7 +3,9 @@
 #define MyAppPublisher "TechPvnk"
 #define MyAppURL "https://github.com/TechPvnk/OverseerHardwareMonitor"
 #define MyAppExeName "Overseer.exe"
+#ifndef MyPublishDir
 #define MyPublishDir "..\bin\Release\net8.0-windows\win-x64\publish"
+#endif
 
 [Setup]
 AppId={{F3E5A4EA-9FDC-4E82-9F2F-839DE75AF0E5}
@@ -62,7 +64,13 @@ spanish.DowngradeMessage=Ya está instalada una versión más reciente de Overse
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
-Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Excludes: "\ThirdParty\DiskSpd\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#MyPublishDir}\ThirdParty\DiskSpd\diskspd.exe"; DestDir: "{app}\ThirdParty\DiskSpd"; Flags: ignoreversion
+Source: "{#MyPublishDir}\ThirdParty\DiskSpd\LICENSE.txt"; DestDir: "{app}\ThirdParty\DiskSpd"; Flags: ignoreversion
+Source: "{#MyPublishDir}\ThirdParty\DiskSpd\NOTICE.txt"; DestDir: "{app}\ThirdParty\DiskSpd"; Flags: ignoreversion
+Source: "{#MyPublishDir}\ThirdParty\DiskSpd\msvcp140.dll"; DestDir: "{app}\ThirdParty\DiskSpd"; Flags: ignoreversion
+Source: "{#MyPublishDir}\ThirdParty\DiskSpd\vcruntime140.dll"; DestDir: "{app}\ThirdParty\DiskSpd"; Flags: ignoreversion
+Source: "{#MyPublishDir}\ThirdParty\DiskSpd\vcruntime140_1.dll"; DestDir: "{app}\ThirdParty\DiskSpd"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Overseer"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"

@@ -31,29 +31,45 @@ namespace Overseer.Models
         }
 
         [ComImport]
-        [Guid("0c817476-c20e-4c40-9e83-0d49751fada0")]
+        [Guid("7b7166ec-21c7-44ae-b21a-c9ae321ae369")]
         [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IDXGIFactory
         {
+            [PreserveSig] int SetPrivateData(ref Guid name, uint dataSize, IntPtr data);
+            [PreserveSig] int SetPrivateDataInterface(ref Guid name, IntPtr unknown);
+            [PreserveSig] int GetPrivateData(ref Guid name, ref uint dataSize, IntPtr data);
+            [PreserveSig] int GetParent(ref Guid iid, out IntPtr parent);
             [PreserveSig]
             int EnumAdapters(uint Adapter, out IDXGIAdapter ppAdapter);
         }
 
         [ComImport]
-        [Guid("2411e7e1-12ac-4ccf-bd14-9798e8534b4d")]
+        [Guid("2411e7e1-12ac-4ccf-bd14-9798e8534dc0")]
         [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IDXGIAdapter
         {
+            [PreserveSig] int SetPrivateData(ref Guid name, uint dataSize, IntPtr data);
+            [PreserveSig] int SetPrivateDataInterface(ref Guid name, IntPtr unknown);
+            [PreserveSig] int GetPrivateData(ref Guid name, ref uint dataSize, IntPtr data);
+            [PreserveSig] int GetParent(ref Guid iid, out IntPtr parent);
+            [PreserveSig] int EnumOutputs(uint output, out IntPtr outputPointer);
             [PreserveSig]
             int GetDesc(out DXGI_ADAPTER_DESC pDesc);
+            [PreserveSig] int CheckInterfaceSupport(ref Guid interfaceName, out long userModeDriverVersion);
         }
 
         [ComImport]
-        [Guid("645967bd-43b1-4bef-ba26-a439d19c8f99")]
+        [Guid("645967a4-1392-4310-a798-8053ce3e93fd")]
         [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IDXGIAdapter3
         {
-            // Keep vtable layout compatible; only declare methods we need
+            // IDXGIAdapter3 inherits IDXGIObject, IDXGIAdapter, IDXGIAdapter1 and
+            // IDXGIAdapter2. Preserve every inherited vtable slot before calling
+            // QueryVideoMemoryInfo.
+            [PreserveSig] int SetPrivateData(ref Guid name, uint dataSize, IntPtr data);
+            [PreserveSig] int SetPrivateDataInterface(ref Guid name, IntPtr unknown);
+            [PreserveSig] int GetPrivateData(ref Guid name, ref uint dataSize, IntPtr data);
+            [PreserveSig] int GetParent(ref Guid iid, out IntPtr parent);
             [PreserveSig] int EnumOutputs(uint Output, out IntPtr ppOutput);
             [PreserveSig] int GetDesc(out DXGI_ADAPTER_DESC pDesc);
             [PreserveSig] int CheckInterfaceSupport(ref Guid InterfaceName, out long pUMDVersion);
@@ -67,7 +83,7 @@ namespace Overseer.Models
         [DllImport("dxgi.dll", SetLastError = true, EntryPoint = "CreateDXGIFactory")]
         private static extern int CreateDXGIFactory(ref Guid riid, out IDXGIFactory ppFactory);
 
-        private static readonly Guid IID_IDXGIFactory = new("0c817476-c20e-4c40-9e83-0d49751fada0");
+        private static readonly Guid IID_IDXGIFactory = new("7b7166ec-21c7-44ae-b21a-c9ae321ae369");
         private const uint DXGI_MEMORY_SEGMENT_GROUP_LOCAL = 0;
         private const uint DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL = 1;
 
@@ -88,13 +104,21 @@ namespace Overseer.Models
 
         public static IReadOnlyList<AdapterInfo> EnumerateAdapters()
         {
+            return EnumerateAdapters(out _);
+        }
+
+        public static IReadOnlyList<AdapterInfo> EnumerateAdapters(out IReadOnlyList<string> errors)
+        {
             var list = new List<AdapterInfo>();
+            var diagnostics = new List<string>();
             try
             {
                 Guid iid = IID_IDXGIFactory;
                 int hr = CreateDXGIFactory(ref iid, out IDXGIFactory factory);
                 if (hr < 0 || factory == null)
                 {
+                    diagnostics.Add($"CreateDXGIFactory failed: HRESULT 0x{unchecked((uint)hr):X8}");
+                    errors = diagnostics;
                     return list;
                 }
 
@@ -104,12 +128,18 @@ namespace Overseer.Models
                     int enumHr = factory.EnumAdapters(index, out IDXGIAdapter adapter);
                     if (enumHr != 0 || adapter == null)
                     {
+                        const int DxgiErrorNotFound = unchecked((int)0x887A0002);
+                        if (enumHr != DxgiErrorNotFound)
+                        {
+                            diagnostics.Add($"IDXGIFactory.EnumAdapters({index}) failed: HRESULT 0x{unchecked((uint)enumHr):X8}");
+                        }
                         break;
                     }
 
                     try
                     {
-                        if (adapter.GetDesc(out DXGI_ADAPTER_DESC desc) >= 0)
+                        int descHr = adapter.GetDesc(out DXGI_ADAPTER_DESC desc);
+                        if (descHr >= 0)
                         {
                             ulong dedicated = desc.DedicatedVideoMemory.ToUInt64();
                             ulong dedicatedSys = desc.DedicatedSystemMemory.ToUInt64();
@@ -152,10 +182,14 @@ namespace Overseer.Models
                                 localInfo,
                                 nonLocalInfo));
                         }
+                        else
+                        {
+                            diagnostics.Add($"IDXGIAdapter.GetDesc({index}) failed: HRESULT 0x{unchecked((uint)descHr):X8}");
+                        }
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // ignore adapter
+                        diagnostics.Add($"DXGI adapter {index} failed: {ex.GetType().Name}: {ex.Message}");
                     }
                     finally
                     {
@@ -167,11 +201,12 @@ namespace Overseer.Models
 
                 try { Marshal.ReleaseComObject(factory); } catch { }
             }
-            catch
+            catch (Exception ex)
             {
-                // ignore DXGI errors
+                diagnostics.Add($"DXGI enumeration failed: {ex.GetType().Name}: {ex.Message}");
             }
 
+            errors = diagnostics;
             return list;
         }
     }
